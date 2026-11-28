@@ -25,7 +25,7 @@
   - 是否只有 HTTP（登入密碼會以明文傳送）
 - **主動檢查（僅限授權網路）**：只有列在 `allowlist.txt` 的 WiFi，才會實際測試出廠密碼能否登入。
 - **Demo 網頁**：給一般使用者看的檢查介面，一鍵檢查、白話說明結果，並產生可直接傳給管理者的通報範本。
-- **教學網站**：不需安裝，引導任何人自我檢查並產生通報範本，可部署到 Cloudflare Pages。
+- **教學網站**：不需安裝，引導任何人自我檢查並產生通報範本，線上版：<https://wifi-guard.jonasblue.me>
 - **只用 Python 標準函式庫**，不需要安裝任何套件。
 
 ### ⚠️ 法律與倫理
@@ -212,7 +212,7 @@ In class, I connected to a TP-Link AP provided by my teacher and found that `htt
   - HTTP only (login password sent in plain text)
 - **Active check (authorized networks only)**: actually tries the factory credentials only for SSIDs listed in `allowlist.txt`.
 - **Demo web page**: a friendly UI for non-technical users — one click, plain-language results, plus a ready-to-send report for the network admin.
-- **Tutorial website**: no install; guides anyone through a self-check and generates a report for the admin. Deployable to Cloudflare Pages.
+- **Tutorial website**: no install; guides anyone through a self-check and generates a report for the admin. Live at <https://wifi-guard.jonasblue.me>
 - **Python standard library only** — nothing to install.
 
 ### ⚠️ Legal and ethical notice
