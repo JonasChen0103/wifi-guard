@@ -23,6 +23,7 @@
   - 是否只有 HTTP（登入密碼會以明文傳送）
 - **主動檢查（僅限授權網路）**：只有列在 `allowlist.txt` 的 WiFi，才會實際測試出廠密碼能否登入。
 - **Demo 網頁**：給一般使用者看的檢查介面，一鍵檢查、白話說明結果。
+- **教學網站**：不需安裝，引導任何人自我檢查並產生通報範本，可部署到 Cloudflare Pages。
 - **只用 Python 標準函式庫**，不需要安裝任何套件。
 
 ### ⚠️ 法律與倫理
@@ -121,6 +122,18 @@ MyHome_5G
 Get-Content wifiguard.log -Tail 20
 ```
 
+#### 6. 教學網站（給所有人用，不需安裝）
+
+`site/index.html` 是一個純靜態的引導式自我檢查網站：教使用者找到路由器位址、自己打開設定頁面，再依回答給出結論、處理方式，以及可以直接傳給管理者的**通報範本**。不收集任何資料，也不會替使用者連線到路由器。
+
+部署到 Cloudflare Pages：
+
+1. Cloudflare 後台 → Workers & Pages → 建立 → Pages → 連接 Git，選擇這個 repo
+2. 建置設定：Framework preset 選 **None**，Build command **留空**，Build output directory 填 **`site`**
+3. 部署完成後，在「自訂網域」加上你的網域
+
+本機預覽：`python -m http.server 8000 -d site`，再打開 `http://127.0.0.1:8000/`。
+
 ### 檢查結果等級
 
 | 等級 | 意義 | 範例 |
@@ -151,6 +164,7 @@ Get-Content wifiguard.log -Tail 20
 |---|---|
 | `wifiguard.py` | 主程式（檢查邏輯、通知、Demo 網頁伺服器） |
 | `web.html` | Demo 網頁 |
+| `site/index.html` | 教學網站（Cloudflare Pages） |
 | `install.ps1` | 安裝／移除排程工作 |
 | `allowlist.txt` | 授權測試的 SSID 清單 |
 | `test_wifiguard.py` | 自我測試 |
@@ -180,6 +194,7 @@ In class, I connected to a TP-Link AP provided by my teacher and found that `htt
   - HTTP only (login password sent in plain text)
 - **Active check (authorized networks only)**: actually tries the factory credentials only for SSIDs listed in `allowlist.txt`.
 - **Demo web page**: a friendly UI for non-technical users — one click, plain-language results.
+- **Tutorial website**: no install; guides anyone through a self-check and generates a report for the admin. Deployable to Cloudflare Pages.
 - **Python standard library only** — nothing to install.
 
 ### ⚠️ Legal and ethical notice
@@ -280,6 +295,18 @@ When you connect to these networks, in addition to the passive checks the tool t
 Get-Content wifiguard.log -Tail 20
 ```
 
+#### 6. Tutorial website (for everyone, nothing to install)
+
+`site/index.html` is a static, guided self-check site: it shows people how to find their router's address and open its admin page themselves, then turns their answers into a verdict, next steps, and a ready-to-send **report template** for the network admin. It collects no data and never connects to the router on the user's behalf. (The site is in Traditional Chinese.)
+
+Deploy to Cloudflare Pages:
+
+1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git, pick this repo
+2. Build settings: Framework preset **None**, Build command **empty**, Build output directory **`site`**
+3. After deployment, add your domain under Custom domains
+
+Local preview: `python -m http.server 8000 -d site`, then open `http://127.0.0.1:8000/`.
+
 ### Severity levels
 
 | Level | Meaning | Examples |
@@ -310,6 +337,7 @@ Get-Content wifiguard.log -Tail 20
 |---|---|
 | `wifiguard.py` | Main program (checks, notification, demo web server) |
 | `web.html` | Demo web page |
+| `site/index.html` | Tutorial website (Cloudflare Pages) |
 | `install.ps1` | Install / uninstall the scheduled task |
 | `allowlist.txt` | SSIDs authorized for active testing |
 | `test_wifiguard.py` | Self-test |
