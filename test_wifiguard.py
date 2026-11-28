@@ -9,12 +9,12 @@ def sev(findings):
 
 # old TP-Link Basic-auth firmware
 f = w.analyze("http", 401, {"www-authenticate": 'Basic realm="TP-LINK Wireless N Router WR840N"'}, "")
-assert "WARN" in sev(f) and any("admin/admin" in m for _, m in f), f
+assert "WARN" in sev(f) and any("admin / admin" in m[0] and "admin / admin" in m[1] for _, m in f), f
 assert "HIGH" not in sev(f)
 
 # first-run page
 f = w.analyze("http", 200, {}, "<title>TP-Link</title><h1>Create a password to protect your router</h1>")
-assert "HIGH" in sev(f) and "TP-Link" in f[0][1], f
+assert "HIGH" in sev(f) and all("TP-Link" in t for t in f[0][1]), f
 
 # ordinary configured login page: reachable warning only
 f = w.analyze("http", 200, {"server": "lighttpd"}, "<title>Opening...</title><input type=password>")
@@ -28,11 +28,11 @@ assert w.identify({}, "<title>Student attendance</title>")[0] is None
 
 # active check: never sends auth for non-Basic login, finds working default for Basic
 with mock.patch.object(w, "fetch") as fake:
-    assert "手動" in w.active_check("http://gw/", {}, "")[0][1]
+    assert "自己" in w.active_check("http://gw/", {}, "")[0][1][0]
     fake.assert_not_called()
     fake.return_value = (200, {}, "")
     r = w.active_check("http://gw/", {"www-authenticate": 'Basic realm="TP-LINK"'}, "")
-    assert r[0][0] == "HIGH" and "admin/admin" in r[0][1], r
+    assert r[0][0] == "HIGH" and "admin / admin" in r[0][1][1], r
 
 # netsh parsing: localized labels, first connected interface, location-permission notice
 ZH = """系統上有 2 個介面:
@@ -74,6 +74,27 @@ assert w.fetch(base + "/same")[0] == 200
 assert w.fetch(base + "/cross")[0] == 302
 assert w.fetch(base + "/same", auth=("admin", "admin"))[0] == 302
 rs.shutdown()
+
+# routes: Linux /proc/net/route (lowest metric wins), macOS `route -n get default`
+PROC = """Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask
+wlan0	00000000	0101A8C0	0003	0	0	600	00000000
+eth0	00000000	0100000A	0003	0	0	100	00000000
+wlan0	0001A8C0	00000000	0001	0	0	600	00FFFFFF
+"""
+assert w.parse_proc_route(PROC) == ("10.0.0.1", "eth0"), w.parse_proc_route(PROC)
+assert w.parse_proc_route(PROC.splitlines()[0]) == (None, None)
+MAC = """   route to: default
+destination: default
+       mask: default
+    gateway: 192.168.50.1
+  interface: en0
+"""
+assert w.parse_route_get(MAC) == ("192.168.50.1", "en0")
+assert w.parse_route_get("route: writing to routing socket: not in table") == (None, None)
+
+# every message exists in both languages
+assert all(len(m) == 2 and all(m) for _, m in w.analyze("http", 401, {"www-authenticate": "Basic"}, "quick setup"))
+assert w.pick_lang(["x", "--lang", "en"]) == 1 and w.pick_lang(["x", "--lang", "zh"]) == 0
 
 # web UI: serves the page, rejects foreign Host headers (DNS rebinding)
 import urllib.error, urllib.request

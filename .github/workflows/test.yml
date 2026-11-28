@@ -4,9 +4,17 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - run: python3 test_wifiguard.py
+        if: runner.os != 'Windows'
       - run: python test_wifiguard.py
+        if: runner.os == 'Windows'
+      - run: sh -n install.sh
+        if: runner.os != 'Windows'
