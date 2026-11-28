@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2563eb">
 <title>WiFi 路由器自我檢查</title>
 <meta name="description" content="五分鐘檢查你連的 WiFi 路由器是否還在用出廠密碼：找到路由器位址、看看設定頁面、得到白話結論與處理方式。">
 <meta property="og:title" content="你連的 WiFi 安全嗎？路由器自我檢查">
@@ -54,13 +55,15 @@
   label.opt small { display: block; color: var(--muted); }
   details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
   summary { cursor: pointer; font-weight: 600; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
   input[type=text] { flex: 1 1 200px; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
                      border-radius: 10px; background: var(--bg); color: var(--text); }
   .btn { display: inline-block; font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 0;
          background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; }
   .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
   .hint { color: var(--muted); font-size: .9rem; }
+  .chip { font: inherit; font-size: .9rem; padding: 2px 12px; border-radius: 99px; border: 1px solid var(--line);
+          background: var(--card); color: var(--accent); cursor: pointer; }
   .err { color: var(--high); font-size: .9rem; }
 
   #verdict { border-radius: 12px; padding: 18px 20px; }
@@ -145,6 +148,12 @@
       <div class="row">
         <input type="text" id="addr" placeholder="例如 192.168.1.1" inputmode="url" autocomplete="off" aria-label="路由器位址">
         <a class="btn" id="open" target="_blank" rel="noopener noreferrer" aria-disabled="true">在新分頁打開</a>
+      </div>
+      <div class="row" aria-label="常見位址">
+        <span class="hint">不知道？試試常見的：</span>
+        <button type="button" class="chip" data-addr="192.168.0.1">192.168.0.1</button>
+        <button type="button" class="chip" data-addr="192.168.1.1">192.168.1.1</button>
+        <button type="button" class="chip" data-addr="10.0.0.1">10.0.0.1</button>
       </div>
       <p class="err" id="addr-err" hidden>這看起來不是內網位址。路由器位址通常是 192.168.x.x、10.x.x.x 或 172.16–31.x.x。</p>
       <div class="row">
@@ -340,6 +349,7 @@ function update() {
 }
 
 document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { $("addr").value = b.dataset.addr; update(); }));
 $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("report-text").value); } catch { $("report-text").select(); document.execCommand("copy"); }
   $("copied").hidden = false;

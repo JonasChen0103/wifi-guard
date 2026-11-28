@@ -34,6 +34,7 @@
   .v-HIGH { background: var(--high-bg); color: var(--high); }
   .v-WARN { background: var(--warn-bg); color: var(--warn); }
   .v-OK { background: var(--ok-bg); color: var(--ok); }
+  .v-ERR { background: var(--line); color: var(--text); }
   .meta { color: var(--muted); font-size: .92rem; margin: 0 0 12px; word-break: break-all; }
   ul.findings { list-style: none; padding: 0; margin: 0; }
   ul.findings li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -45,6 +46,12 @@
   ol { margin: 0; padding-left: 1.3em; }
   ol li { margin: 4px 0; }
   .note { color: var(--muted); font-size: .88rem; }
+  #report[hidden], #copied[hidden] { display: none; }
+  #report { margin-top: 16px; }
+  textarea { width: 100%; min-height: 160px; font: inherit; font-size: .95rem; padding: 10px 12px; border: 1px solid var(--line);
+             border-radius: 10px; background: var(--bg); color: var(--text); resize: vertical; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  .row button { width: auto; padding: 8px 18px; font-size: 1rem; }
 </style>
 </head>
 <body>
@@ -60,6 +67,12 @@
     <div id="verdict" class="verdict"><b></b><span></span></div>
     <p id="meta" class="meta"></p>
     <ul id="findings" class="findings"></ul>
+    <div id="report" hidden>
+      <h2>通報範本</h2>
+      <p class="note">可以修改後，直接傳給這個網路的管理者（老師、網管、店家）。</p>
+      <textarea id="report-text" aria-label="通報範本"></textarea>
+      <div class="row"><button id="copy" type="button">複製</button><span id="copied" class="note" hidden>已複製</span></div>
+    </div>
   </section>
 
   <section class="card">
@@ -82,6 +95,7 @@ const VERDICT = {
   HIGH: ["危險", "這個網路的路由器很可能可以被任何人接管，請盡快通知管理者。"],
   WARN: ["需要注意", "連上這個 WiFi 就能打開路由器設定頁面。在家裡這很常見；在公共或教室網路，應該設定成連線者打不開。"],
   OK:   ["看起來沒問題", "沒有發現明顯的設定問題。"],
+  ERR:  ["無法檢查", "沒有取得檢查結果。"],
 };
 const TAG = { HIGH: "危險", WARN: "注意", INFO: "資訊" };
 const btn = document.getElementById("scan");
@@ -90,10 +104,11 @@ btn.addEventListener("click", async () => {
   btn.disabled = true;
   btn.textContent = "檢查中…（約 5 秒）";
   try {
-    const r = await (await fetch("/scan")).json();
-    render(r);
+    const res = await fetch("/scan", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    render(await res.json());
   } catch (e) {
-    render({ ssid: null, findings: [["HIGH", "檢查失敗：" + e.message]] });
+    render({ ssid: null, error: true, findings: [["INFO", "檢查失敗（" + e.message + "）。請確認終端機裡的 wifiguard.py --web 還在執行。"]] });
   } finally {
     btn.disabled = false;
     btn.textContent = "重新檢查";
@@ -102,14 +117,14 @@ btn.addEventListener("click", async () => {
 
 function render(r) {
   const sevs = r.findings.map(f => f[0]);
-  const level = sevs.includes("HIGH") ? "HIGH" : sevs.includes("WARN") ? "WARN" : "OK";
+  const level = r.error ? "ERR" : sevs.includes("HIGH") ? "HIGH" : sevs.includes("WARN") ? "WARN" : "OK";
   const v = document.getElementById("verdict");
   v.className = "verdict v-" + level;
   v.querySelector("b").textContent = VERDICT[level][0];
   v.querySelector("span").textContent = VERDICT[level][1];
 
   document.getElementById("meta").textContent = r.ssid
-    ? `WiFi：${r.ssid}　路由器位址：${r.gw || "—"}　${r.allowlisted ? "（已授權：有測試出廠密碼）" : "（未授權：只做被動檢查）"}`
+    ? `WiFi：${r.ssid}　路由器位址：${r.gw || "—"}　${r.allowlisted ? "（已授權：有測試出廠密碼）" : "（未授權：只做被動檢查）"}　檢查時間：${new Date().toLocaleTimeString()}`
     : "";
 
   const ul = document.getElementById("findings");
@@ -123,8 +138,32 @@ function render(r) {
     li.append(tag, text);
     return li;
   }));
+  const showReport = r.ssid && (level === "HIGH" || level === "WARN") && !r.allowlisted;
+  document.getElementById("report").hidden = !showReport;
+  if (showReport) document.getElementById("report-text").value = reportText(r, level);
   document.getElementById("result").hidden = false;
 }
+
+function reportText(r, level) {
+  const found = r.findings.filter(f => f[0] !== "INFO").map(f => "・" + f[1]).join("\n");
+  return `您好，我在連上「${r.ssid}」時，用 WifiGuard 自動檢查發現連線者可以直接打開路由器管理頁面（${r.gw}）：
+${found}
+
+為了避免有人修改設定、把使用者導向假網站或竊聽流量，建議：
+1. 確認管理密碼已改成強密碼（不是出廠預設值）
+2. 開啟「AP 隔離 / 訪客網路」，讓連線者無法打開管理頁面
+3. 更新路由器韌體
+
+這個工具只有讀取頁面，沒有嘗試登入或修改任何設定。謝謝！`;
+}
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const ta = document.getElementById("report-text");
+  try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand("copy"); }
+  const ok = document.getElementById("copied");
+  ok.hidden = false;
+  setTimeout(() => (ok.hidden = true), 2000);
+});
 </script>
 </body>
 </html>
