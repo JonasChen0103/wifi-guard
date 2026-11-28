@@ -1,190 +1,191 @@
-# WifiGuard
+<p align="center"><img src="site/favicon.svg" width="72" alt=""></p>
 
-[![test](https://github.com/JonasChen0103/wifi-guard/actions/workflows/test.yml/badge.svg)](https://github.com/JonasChen0103/wifi-guard/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4) ![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3776ab)
+<h1 align="center">WifiGuard</h1>
 
-[中文](#中文) | [English](#english)
+<p align="center">
+連上 WiFi 時，順手看一下路由器的管理頁面是不是誰都打得開。<br>
+Checks whether the router's admin page is wide open every time you join a network.
+</p>
+
+<p align="center">
+<a href="https://github.com/JonasChen0103/wifi-guard/actions/workflows/test.yml"><img src="https://github.com/JonasChen0103/wifi-guard/actions/workflows/test.yml/badge.svg" alt="test"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT"></a>
+<img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555" alt="Windows | macOS | Linux">
+<img src="https://img.shields.io/badge/python-3.8%2B-3776ab" alt="Python 3.8+">
+</p>
+
+<p align="center"><a href="https://wifi-guard.jonasblue.me">線上自我檢查 / Online self-check</a> · <a href="#中文">中文</a> · <a href="#english">English</a></p>
 
 ---
 
 ## 中文
 
-連上一個新的 WiFi 時，自動檢查它的路由器管理頁面有沒有被安全地設定。
+### 為什麼做這個
 
-### 緣起
+有次上課，我連上老師的 TP-Link AP，順手打開 `http://192.168.1.1/`，發現它還在用出廠密碼，連上 WiFi 的人都能登入改設定。我當下就跟老師說了。後來想想，這種事應該在連上網路的那一刻就被發現，所以寫了這支小程式。
 
-我在課堂上連上老師提供的 TP-Link AP，發現 `http://192.168.1.1/` 仍然使用出廠預設密碼，任何連上 WiFi 的人都能登入並修改設定。我立刻通報了老師。這個工具把「連上網路就順手檢查一下」這件事自動化，讓問題能被及早發現、及早通報。
+### 它會做什麼
 
-### 功能
+- 每次換網路就檢查一次（Windows 用工作排程器，macOS 用 launchd，Linux 用 systemd 使用者服務），有問題跳通知。
+- 對所有網路都只做被動檢查，只讀取管理頁面，不送任何密碼：
+  - 管理頁面從這個網路打不打得開
+  - 是哪個廠牌（TP-Link、ASUS、D-Link、Netgear、小米、Tenda、ZyXEL、Linksys、TOTOLINK、Mercusys、華為）
+  - 是不是停在「首次設定／建立密碼」畫面，也就是從來沒人設過
+  - 舊款 Basic 認證韌體：列出該廠牌的出廠帳密，請管理者確認改過了
+  - 是否只有 HTTP（登入密碼會用明文傳送）
+- 只有寫在 `allowlist.txt` 的網路，才會實際試出廠密碼能不能登入。
+- 附一個本機網頁，按一下就檢查，中英文切換，有問題時會幫你寫好給管理者的訊息。
+- 只用 Python 標準函式庫，不用裝任何套件。
 
-- **連線自動檢查**：透過 Windows 工作排程器，在每次連上網路時自動執行，發現問題會跳出通知。
-- **被動檢查（所有網路）**：只讀取管理頁面，**絕不送出任何密碼**。
-  - 管理頁面是否能從 WiFi 直接打開
-  - 辨識路由器廠牌（TP-Link、ASUS、D-Link、Netgear、Xiaomi、Tenda、ZyXEL、Linksys、TOTOLINK、Mercusys、Huawei）
-  - 是否停在「首次設定 / 建立密碼」畫面（代表路由器從未設定）
-  - 舊款 Basic 認證韌體：列出該廠牌的出廠密碼，提醒管理者確認已修改
-  - 是否只有 HTTP（登入密碼會以明文傳送）
-- **主動檢查（僅限授權網路）**：只有列在 `allowlist.txt` 的 WiFi，才會實際測試出廠密碼能否登入。
-- **Demo 網頁**：給一般使用者看的檢查介面，一鍵檢查、白話說明結果，並產生可直接傳給管理者的通報範本。
-- **教學網站**：不需安裝，引導任何人自我檢查並產生通報範本，線上版：<https://wifi-guard.jonasblue.me>
-- **只用 Python 標準函式庫**，不需要安裝任何套件。
+### 法律上要注意
 
-### ⚠️ 法律與倫理
+在不屬於你、也沒拿到授權的網路上試著登入路由器，就算出於好意，也可能觸犯《刑法》第 358 條。所以：
 
-在**不屬於你、也沒有取得授權**的網路上嘗試登入路由器，即使出於善意，也可能觸犯《刑法》第 358 條（無故輸入他人帳號密碼）。因此：
+- 預設只做被動檢查，不會試任何密碼。
+- `allowlist.txt` 只放你自己的、或明確同意你測試的網路。
+- 發現問題，直接告訴管理者，不要自己登入去改。
 
-- 預設只做被動檢查，不會嘗試任何密碼。
-- 只把你**自己的**或**已取得書面／明確授權**的網路加入 `allowlist.txt`。
-- 發現問題時，請**直接通知網路管理者**，不要自己登入修改。
+### 需要什麼
 
-### 系統需求
-
-- Windows 10 / 11
-- Python 3.8 以上，並且 `python` / `pythonw` 在 PATH 中
+- Windows 10 / 11、macOS 或 Linux
+- Python 3.8 以上（Windows 要讓 `python`、`pythonw` 在 PATH 裡；macOS / Linux 用 `python3`）
+- Linux 若要讀 WiFi 名稱，需要 `iwgetid` 或 NetworkManager 的 `nmcli`（大多數桌面發行版都有）；通知用 `notify-send`
 
 ### 安裝
 
-```powershell
+```sh
 git clone https://github.com/JonasChen0103/wifi-guard.git
 cd wifi-guard
-python test_wifiguard.py   # 自我測試，看到 ok 就代表正常
+python test_wifiguard.py   # 自我測試，印出 ok 就沒問題（macOS / Linux 用 python3）
 ```
 
-### 使用教學
+不想用 git 的話，也可以直接[下載 ZIP](https://github.com/JonasChen0103/wifi-guard/archive/refs/heads/main.zip)。
 
-#### 1. 手動檢查目前的 WiFi
+### 怎麼用
 
-```powershell
+以下指令在 macOS / Linux 請把 `python` 換成 `python3`。
+
+**手動檢查目前的網路**
+
+```sh
 python wifiguard.py
 ```
 
-輸出範例：
-
 ```
-[WARN] 連上這個 WiFi 就能打開路由器管理頁面（http，TP-Link）
-[INFO] 管理頁面只有 HTTP，登入密碼會以明文傳送
+[WARN] 連上這個網路，就打得開路由器的管理頁面（http，TP-Link）
+[INFO] 管理頁面只有 HTTP，登入密碼會用明文傳送
 ```
 
-每次執行結果都會附加到 `wifiguard.log`；等級為 `WARN` 以上時會跳出 Windows 通知。
+訊息語言跟著系統語言，也可以用 `--lang zh` 或 `--lang en` 指定。每次結果都會記在 `wifiguard.log`，等級 `WARN` 以上會跳通知。
 
-#### 2. 開啟 Demo 網頁（給一般使用者看）
+**開檢查網頁**
 
-```powershell
+```sh
 python wifiguard.py --web
 ```
 
-瀏覽器會自動打開 `http://127.0.0.1:8765/`。按下「檢查目前連線的 WiFi」，約 3–5 秒後顯示：
+瀏覽器會打開 `http://127.0.0.1:8765/`（8765 被占用時會自動換一個埠）。按「檢查目前的網路」，幾秒後會看到結論、每一項發現的說明，有問題時還有一段可以直接複製給管理者的訊息。右上角可以切換中英文。
 
-- 紅色「危險」／橘色「需要注意」／綠色「看起來沒問題」的總結
-- 每一項發現的白話說明
-- 「為什麼要檢查」與「發現問題怎麼辦」的說明
-- 有問題時，產生可一鍵複製的通報範本
+網頁伺服器只聽本機 `127.0.0.1`，其他裝置連不進來。在終端機按 `Ctrl+C` 結束。
 
-在終端機按 `Ctrl+C` 結束。網頁伺服器只監聽本機 `127.0.0.1`，其他裝置無法連入；若 8765 埠被占用，會自動改用其他埠。
+> 為什麼不做成公開網站？瀏覽器會擋公開網站存取 `192.168.x.x` 這類內網位址，所以檢查一定要由你電腦上的 Python 來做，網頁只負責顯示。
 
-> 為什麼不是公開網站？瀏覽器會阻擋公開網站存取 `192.168.x.x` 等內網位址，所以檢查必須由本機的 Python 執行，網頁只負責顯示結果。
+**每次連網自動檢查**
 
-#### 3. 設定連上 WiFi 時自動檢查
-
-以 PowerShell 執行：
+Windows（PowerShell）：
 
 ```powershell
-.\install.ps1
+.\install.ps1            # 通知語言跟著系統
+.\install.ps1 -Lang zh   # 指定中文通知
+.\install.ps1 -Uninstall # 移除
 ```
 
-這會建立名為 `WifiGuard` 的排程工作，在每次網路連線（事件 `NetworkProfile` 10000）時以 `pythonw` 在背景執行，並允許在使用電池時執行。
+會建立名為 `WifiGuard` 的排程工作，每次連上網路（事件 `NetworkProfile` 10000）就用 `pythonw` 在背景跑一次，用電池時也會跑。若 PowerShell 不讓你執行腳本，改用 `powershell -ExecutionPolicy Bypass -File .\install.ps1`。確認方式：`schtasks /run /tn WifiGuard`，再看 `wifiguard.log`。
 
-確認是否安裝成功：
+macOS / Linux：
 
-```powershell
-schtasks /query /tn WifiGuard
-schtasks /run /tn WifiGuard     # 手動觸發一次，然後查看 wifiguard.log
+```sh
+sh install.sh              # 安裝
+sh install.sh --lang zh    # 指定中文通知
+sh install.sh --uninstall  # 移除
 ```
 
-移除：
+macOS 會裝一個 launchd 使用者代理程式，Linux 會裝一個 systemd 使用者服務，兩者都是以 `wifiguard.py --watch` 常駐，網路一有變化就檢查一次。不需要 root。
 
-```powershell
-.\install.ps1 -Uninstall
-```
+**授權網路：測試出廠密碼**
 
-> 若 PowerShell 不允許執行腳本，可用 `powershell -ExecutionPolicy Bypass -File .\install.ps1`。
-
-#### 4. 授權網路：測試出廠密碼
-
-編輯 `allowlist.txt`，每行一個 WiFi 名稱（SSID），`#` 開頭為註解：
+編輯 `allowlist.txt`，一行一個 WiFi 名稱（SSID），`#` 開頭是註解：
 
 ```
 # 我家的網路
 MyHome_5G
 ```
 
-之後連上這些網路時，除了被動檢查，還會用該廠牌的出廠帳密嘗試 HTTP Basic 登入。結果會顯示「出廠密碼仍然可以登入」或「出廠密碼無法登入（很好）」。
+之後連上這些網路時，除了被動檢查，還會用該廠牌的出廠帳密試 HTTP Basic 登入，結果會是「出廠密碼還能登入」或「出廠密碼登不進去，很好」。
 
-#### 5. 查看紀錄
+**看紀錄**
 
-```powershell
-Get-Content wifiguard.log -Tail 20
+```sh
+tail -n 20 wifiguard.log               # macOS / Linux
+Get-Content wifiguard.log -Tail 20     # Windows
 ```
 
-#### 6. 教學網站（給所有人用，不需安裝）
+### 教學網站
 
-`site/index.html` 是一個純靜態的引導式自我檢查網站：教使用者找到路由器位址、自己打開設定頁面，再依回答給出結論、處理方式，以及可以直接傳給管理者的**通報範本**。不收集任何資料，也不會替使用者連線到路由器。網站也提供本工具的下載連結。
+[wifi-guard.jonasblue.me](https://wifi-guard.jonasblue.me)（原始檔在 `site/`）是不用安裝的引導式自我檢查：教你找到路由器位址、自己打開設定頁，再依你的回答給結論、處理方式，以及可以直接傳給管理者的訊息。中英文都有，網址加上 `?lang=en` 會直接開英文版。不收集任何資料，也不會替你連到路由器。
 
-部署到 Cloudflare Pages：
-
-1. Cloudflare 後台 → Workers & Pages → 建立 → Pages → 連接 Git，選擇這個 repo
-2. 建置設定：Framework preset 選 **None**，Build command **留空**，Build output directory 填 **`site`**
-3. 部署完成後，在「自訂網域」加上你的網域
+部署到 Cloudflare Pages：Workers & Pages → 建立 → Pages → 連接 Git，選這個 repo；Framework preset 選 None，Build command 留空，Build output directory 填 `site`。`site/_headers` 會一起套用 CSP 等安全標頭。
 
 本機預覽：`python -m http.server 8000 -d site`，再打開 `http://127.0.0.1:8000/`。
 
-### 檢查結果等級
+### 結果等級
 
-| 等級 | 意義 | 範例 |
+| 等級 | 意思 | 例子 |
 |---|---|---|
-| `HIGH`（危險） | 路由器可能被任何人接管 | 出廠密碼可登入、停在首次設定畫面 |
-| `WARN`（注意） | 有風險，需要管理者確認 | 管理頁面可從 WiFi 打開、舊款韌體使用出廠密碼 |
-| `INFO`（資訊） | 參考資訊 | 只有 HTTP、打不開管理頁面（很好） |
+| `HIGH` 危險 | 路由器可能被任何人接管 | 出廠密碼能登入、停在首次設定畫面 |
+| `WARN` 注意 | 有風險，要管理者確認 | 管理頁面從 WiFi 打得開、舊款韌體 |
+| `INFO` 資訊 | 參考用 | 只有 HTTP、管理頁面打不開（好事） |
 
-> 在家裡，管理頁面能從 WiFi 打開是常見的；但在公共或教室網路，應該開啟「訪客網路 / AP 隔離」。
+在家裡，管理頁面從 WiFi 打得開很常見；但公共或教室網路應該開「AP 隔離」或訪客網路。
 
-### 運作原理
+### 運作方式
 
-1. `netsh wlan show interfaces` 取得目前 WiFi 介面與 SSID
-2. `Get-NetRoute` 取得該介面的預設閘道（路由器位址）
-3. 以 HTTP / HTTPS 讀取閘道首頁（逾時 3 秒，接受自簽憑證）
-4. 從 `<title>`、`Server` 標頭、認證 realm 與頁面載入的資源辨識廠牌，並比對首次設定畫面的關鍵字
-5. 若 SSID 在 allowlist 中且使用 HTTP Basic 認證，才測試出廠密碼
-
-### 已知限制
-
-- 主動檢查只支援 HTTP Basic 認證。新款 TP-Link / ASUS 的登入表單會用 JavaScript 加密密碼，此時會提示「請手動確認」。
-- 首次設定畫面以關鍵字比對判斷，可能有誤判或漏判。
-- 目前只支援 Windows。
-
-### 疑難排解
-
-- **一直顯示「目前沒有連上 WiFi」或「需要定位權限」**：Windows 11 24H2 起，讀取 WiFi 名稱需要定位權限。到「設定 → 隱私權與安全性 → 位置」開啟「定位服務」與「讓桌面應用程式存取您的位置」。
-- **排程沒有跑**：執行 `schtasks /run /tn WifiGuard` 後查看 `wifiguard.log`；搬移資料夾後要重新執行 `.\install.ps1`。
-- **看不到通知**：確認 Windows 的「通知」與「專注模式」設定沒有擋掉 PowerShell 的通知。
+1. 找出目前的網路和路由器位址：Windows 用 `netsh wlan` 和 `Get-NetRoute`；macOS 用 `route -n get default` 和 `ipconfig getsummary`；Linux 讀 `/proc/net/route`，WiFi 名稱用 `iwgetid` 或 `nmcli`
+2. 同時用 HTTP 和 HTTPS 讀取路由器首頁（逾時 3 秒，接受自簽憑證，不經過系統 Proxy）
+3. 從 `<title>`、`Server` 標頭、認證 realm 和頁面載入的檔案判斷廠牌，並比對首次設定畫面的關鍵字
+4. SSID 在 allowlist 裡、而且是 HTTP Basic 認證時，才試出廠密碼
 
 ### 資安設計
 
-- 未授權網路只讀取頁面，不送出任何密碼；出廠密碼只會送給閘道本身（帶密碼的請求不跟隨重新導向，也不經過系統 Proxy）。
-- 路由器回傳的內容一律視為不可信：網頁只用 `textContent` 顯示，通知透過環境變數傳遞，寫入紀錄前會移除換行。
-- Demo 伺服器只監聽 `127.0.0.1`，拒絕外部 `Host`（DNS rebinding）與跨站請求，並設定 CSP。
-- 發現本工具的漏洞請見 [SECURITY.md](SECURITY.md)，使用私下回報。
+- 未授權的網路只讀頁面、不送密碼。出廠密碼只會送給路由器本身：帶密碼的請求不跟隨重新導向，也不經過系統 Proxy。
+- 路由器回傳的內容一律當成不可信：網頁只用 `textContent` 顯示；通知透過環境變數或命令列參數傳入，不拼進腳本；寫進紀錄前會去掉換行。
+- 檢查網頁只聽 `127.0.0.1`，擋掉外部 `Host`（DNS rebinding）和跨站請求，並設定 CSP。
+- 發現本工具的漏洞，請看 [SECURITY.md](SECURITY.md) 私下回報。
 
-### 專案結構
+### 疑難排解
+
+- **Windows 一直說沒連上 WiFi，或要定位權限**：Windows 11 24H2 起，讀 WiFi 名稱需要定位權限。到「設定 → 隱私權與安全性 → 位置」打開定位服務，並允許桌面應用程式使用。
+- **macOS 看不到 WiFi 名稱**：macOS 14 以後讀 SSID 也要定位權限。沒有名稱時仍會照常檢查，只是 allowlist 對不上，不會試密碼。
+- **排程沒有跑**：Windows 執行 `schtasks /run /tn WifiGuard`；Linux 看 `systemctl --user status wifiguard`；macOS 看 `launchctl list | grep wifiguard`。搬了資料夾要重新安裝。
+- **沒有通知**：檢查系統的通知和專注模式設定；Linux 需要 `notify-send`。
+
+### 已知限制
+
+- 主動檢查只支援 HTTP Basic 認證。新款 TP-Link / ASUS 的登入表單會在瀏覽器裡加密密碼，這時會請你手動確認。
+- 首次設定畫面用關鍵字判斷，可能誤判或漏判。
+- macOS / Linux 每 15 秒看一次網路有沒有變。
+
+### 檔案
 
 | 檔案 | 說明 |
 |---|---|
-| `wifiguard.py` | 主程式（檢查邏輯、通知、Demo 網頁伺服器） |
-| `web.html` | Demo 網頁 |
-| `site/index.html` | 教學網站（Cloudflare Pages） |
-| `site/_headers` | 教學網站的安全標頭（CSP 等） |
-| `install.ps1` | 安裝／移除排程工作 |
+| `wifiguard.py` | 主程式（檢查、通知、檢查網頁的伺服器） |
+| `web.html` | 本機檢查網頁 |
+| `site/` | 教學網站（`index.html`、圖示、`_headers` 安全標頭） |
+| `install.ps1` | Windows 安裝／移除排程工作 |
+| `install.sh` | macOS / Linux 安裝／移除背景服務 |
 | `allowlist.txt` | 授權測試的 SSID 清單 |
-| `test_wifiguard.py` | 自我測試（GitHub Actions 每次 push 自動執行） |
+| `test_wifiguard.py` | 自我測試（GitHub Actions 每次 push 會在三種系統上跑） |
 | `SECURITY.md` | 漏洞回報方式 |
 
 ### 授權
@@ -195,109 +196,99 @@ Get-Content wifiguard.log -Tail 20
 
 ## English
 
-Automatically checks whether a new Wi-Fi network's router admin page is securely configured, right when you connect.
+### Why
 
-### Background
+In class I joined my teacher's TP-Link access point, opened `http://192.168.1.1/` out of curiosity, and found it still accepted the factory password. Anyone on the Wi-Fi could have logged in and changed its settings. I told my teacher right away. Problems like this should be caught the moment you connect, so I wrote this small tool.
 
-In class, I connected to a TP-Link AP provided by my teacher and found that `http://192.168.1.1/` still accepted the factory default password — anyone on the Wi-Fi could log in and change its settings. I reported it to the teacher immediately. This tool automates that "check it as soon as you connect" habit so such problems get spotted and reported early.
+### What it does
 
-### Features
+- Checks every time you switch networks (Task Scheduler on Windows, launchd on macOS, a systemd user service on Linux) and notifies you when something's wrong.
+- On every network it only looks. It reads the admin page and never sends a password:
+  - whether the admin page is reachable from this network
+  - the brand (TP-Link, ASUS, D-Link, Netgear, Xiaomi, Tenda, ZyXEL, Linksys, TOTOLINK, Mercusys, Huawei)
+  - whether it's sitting on a first-run "create a password" screen, meaning nobody ever set it up
+  - older Basic-auth firmware: lists the brand's factory login so the admin can confirm it was changed
+  - whether it's HTTP only (the login password travels unencrypted)
+- Factory passwords are tried only on networks listed in `allowlist.txt`.
+- A local page: one click to check, English or Chinese, and when something's wrong it drafts a message for the network admin.
+- Python standard library only. Nothing to install.
 
-- **Check on connect**: runs automatically via Windows Task Scheduler every time you join a network, and shows a notification when something is wrong.
-- **Passive checks (every network)**: only reads the admin page, **never submits a password**.
-  - Whether the admin page is reachable from Wi-Fi clients
-  - Router brand detection (TP-Link, ASUS, D-Link, Netgear, Xiaomi, Tenda, ZyXEL, Linksys, TOTOLINK, Mercusys, Huawei)
-  - Whether the router is sitting on a first-run / "create password" screen (never configured)
-  - Legacy Basic-auth firmware: shows the brand's factory credentials so the admin can confirm they were changed
-  - HTTP only (login password sent in plain text)
-- **Active check (authorized networks only)**: actually tries the factory credentials only for SSIDs listed in `allowlist.txt`.
-- **Demo web page**: a friendly UI for non-technical users — one click, plain-language results, plus a ready-to-send report for the network admin.
-- **Tutorial website**: no install; guides anyone through a self-check and generates a report for the admin. Live at <https://wifi-guard.jonasblue.me>
-- **Python standard library only** — nothing to install.
+### Legal note
 
-### ⚠️ Legal and ethical notice
+Trying to log in to a router on a network you don't own and aren't allowed to test can be illegal even with good intentions (for example Article 358 of Taiwan's Criminal Code; most countries have similar laws). So:
 
-Trying to log in to a router on a network you **don't own and aren't authorized to test** may be illegal even with good intentions (e.g. Article 358 of Taiwan's Criminal Code; similar computer-misuse laws exist elsewhere). Therefore:
-
-- By default the tool only performs passive checks and never tries a password.
-- Only add networks you **own** or have **explicit permission** to test to `allowlist.txt`.
-- If you find a problem, **notify the network administrator** — don't log in and change it yourself.
+- By default it only looks and never tries a password.
+- Only put networks you own, or have clear permission to test, in `allowlist.txt`.
+- If you find a problem, tell the admin. Don't log in and fix it yourself.
 
 ### Requirements
 
-- Windows 10 / 11
-- Python 3.8+, with `python` / `pythonw` on PATH
+- Windows 10 / 11, macOS, or Linux
+- Python 3.8+ (on Windows, `python` and `pythonw` on PATH; on macOS / Linux, `python3`)
+- On Linux, reading the Wi-Fi name needs `iwgetid` or NetworkManager's `nmcli` (most desktop distros have one); notifications use `notify-send`
 
-### Installation
+### Install
 
-```powershell
+```sh
 git clone https://github.com/JonasChen0103/wifi-guard.git
 cd wifi-guard
-python test_wifiguard.py   # self-test, prints "ok" when everything works
+python test_wifiguard.py   # self-test, prints "ok" (use python3 on macOS / Linux)
 ```
+
+Or just [download the ZIP](https://github.com/JonasChen0103/wifi-guard/archive/refs/heads/main.zip).
 
 ### Usage
 
-#### 1. Check the current Wi-Fi manually
+On macOS / Linux, use `python3` instead of `python` below.
 
-```powershell
+**Check the current network**
+
+```sh
 python wifiguard.py
 ```
 
-Example output:
-
 ```
-[WARN] 連上這個 WiFi 就能打開路由器管理頁面（http，TP-Link）
-[INFO] 管理頁面只有 HTTP，登入密碼會以明文傳送
+[WARN] Anyone on this network can open the router's admin page (http, TP-Link)
+[INFO] The admin page is HTTP only, so the login password travels unencrypted
 ```
 
-(Messages are in Traditional Chinese: "the router admin page is reachable from this Wi-Fi" / "the admin page is HTTP only; the login password is sent in plain text".)
+Messages follow your system language; force one with `--lang en` or `--lang zh`. Every result is appended to `wifiguard.log`, and `WARN` or worse also shows a notification.
 
-Every run is appended to `wifiguard.log`; findings at `WARN` or above trigger a Windows notification.
+**Open the check page**
 
-#### 2. Open the demo page (for non-technical users)
-
-```powershell
+```sh
 python wifiguard.py --web
 ```
 
-Your browser opens `http://127.0.0.1:8765/`. Click the check button; after about 5 seconds it shows:
+Your browser opens `http://127.0.0.1:8765/` (another port is used if 8765 is taken). Press "Check this network" and a few seconds later you get a verdict, an explanation of each finding and, if something's wrong, a message you can copy and send to the admin. Switch languages in the top-right corner.
 
-- A summary: red "danger" / amber "needs attention" / green "looks fine"
-- A plain-language explanation of each finding
-- "Why this matters" and "What to do if there's a problem" sections
-- When there's a problem, a one-click copyable report for the admin
+The server listens on `127.0.0.1` only, so other devices can't reach it. Press `Ctrl+C` in the terminal to stop.
 
-Press `Ctrl+C` in the terminal to stop. The server listens on `127.0.0.1` only, so other devices can't connect to it; if port 8765 is taken, another port is used.
+> Why not a public website? Browsers block public sites from reaching local addresses like `192.168.x.x`, so the check has to run in Python on your machine; the page only shows the result.
 
-> Why not a public website? Browsers block public sites from reaching private addresses like `192.168.x.x`, so the check has to run in local Python; the page only displays the result.
+**Check automatically on every connection**
 
-#### 3. Check automatically on every Wi-Fi connect
-
-In PowerShell:
+Windows (PowerShell):
 
 ```powershell
-.\install.ps1
+.\install.ps1            # notifications follow your system language
+.\install.ps1 -Lang en   # force English notifications
+.\install.ps1 -Uninstall # remove
 ```
 
-This creates a scheduled task named `WifiGuard` that runs in the background with `pythonw` on every network connection (event `NetworkProfile` 10000), including when the laptop is on battery.
+This creates a scheduled task named `WifiGuard` that runs once with `pythonw` whenever you connect to a network (`NetworkProfile` event 10000), including on battery. If PowerShell blocks scripts, use `powershell -ExecutionPolicy Bypass -File .\install.ps1`. To test it, run `schtasks /run /tn WifiGuard` and look at `wifiguard.log`.
 
-Verify the installation:
+macOS / Linux:
 
-```powershell
-schtasks /query /tn WifiGuard
-schtasks /run /tn WifiGuard     # trigger once by hand, then check wifiguard.log
+```sh
+sh install.sh              # install
+sh install.sh --lang en    # force English notifications
+sh install.sh --uninstall  # remove
 ```
 
-Uninstall:
+On macOS this installs a launchd user agent, on Linux a systemd user service. Both keep `wifiguard.py --watch` running and check again whenever the network changes. No root needed.
 
-```powershell
-.\install.ps1 -Uninstall
-```
-
-> If PowerShell blocks scripts, use `powershell -ExecutionPolicy Bypass -File .\install.ps1`.
-
-#### 4. Authorized networks: test factory credentials
+**Authorized networks: test the factory password**
 
 Edit `allowlist.txt`, one Wi-Fi name (SSID) per line; lines starting with `#` are comments:
 
@@ -306,23 +297,20 @@ Edit `allowlist.txt`, one Wi-Fi name (SSID) per line; lines starting with `#` ar
 MyHome_5G
 ```
 
-When you connect to these networks, in addition to the passive checks the tool tries the brand's factory credentials over HTTP Basic auth, and reports either "factory password still works" or "factory password rejected (good)".
+On these networks it also tries the brand's factory login over HTTP Basic auth and reports "The factory password still works" or "The factory password doesn't work. Good".
 
-#### 5. View the log
+**Read the log**
 
-```powershell
-Get-Content wifiguard.log -Tail 20
+```sh
+tail -n 20 wifiguard.log               # macOS / Linux
+Get-Content wifiguard.log -Tail 20     # Windows
 ```
 
-#### 6. Tutorial website (for everyone, nothing to install)
+### Tutorial site
 
-`site/index.html` is a static, guided self-check site: it shows people how to find their router's address and open its admin page themselves, then turns their answers into a verdict, next steps, and a ready-to-send **report template** for the network admin. It collects no data and never connects to the router on the user's behalf. It also links to this repo for downloading the automatic Windows tool. (The site is in Traditional Chinese.)
+[wifi-guard.jonasblue.me](https://wifi-guard.jonasblue.me) (source in `site/`) is a guided self-check that needs no install. It shows you how to find the router's address and open its settings page yourself, then gives a verdict, next steps, and a message you can send to the admin. It's in Chinese and English; add `?lang=en` to the URL to open the English version directly. It collects nothing and never connects to your router for you.
 
-Deploy to Cloudflare Pages:
-
-1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git, pick this repo
-2. Build settings: Framework preset **None**, Build command **empty**, Build output directory **`site`**
-3. After deployment, add your domain under Custom domains
+Deploying to Cloudflare Pages: Workers & Pages → Create → Pages → Connect to Git, pick this repo; Framework preset None, empty build command, build output directory `site`. `site/_headers` adds CSP and other security headers.
 
 Local preview: `python -m http.server 8000 -d site`, then open `http://127.0.0.1:8000/`.
 
@@ -330,50 +318,50 @@ Local preview: `python -m http.server 8000 -d site`, then open `http://127.0.0.1
 
 | Level | Meaning | Examples |
 |---|---|---|
-| `HIGH` | Router could be taken over by anyone | Factory password works, first-run screen |
-| `WARN` | Risky, the admin should confirm | Admin page reachable from Wi-Fi, legacy firmware with known default |
-| `INFO` | Informational | HTTP only, admin page not reachable (good) |
+| `HIGH` | Anyone could take over the router | Factory password works, first-run setup screen |
+| `WARN` | Risky; the admin should check | Admin page reachable from the Wi-Fi, older firmware |
+| `INFO` | For reference | HTTP only, admin page not reachable (good) |
 
-> At home, an admin page reachable from Wi-Fi is normal; on public or classroom networks, "guest network / AP isolation" should be enabled.
+At home it's normal for the admin page to be reachable over Wi-Fi. Public and classroom networks should use client (AP) isolation or a guest network.
 
 ### How it works
 
-1. `netsh wlan show interfaces` gets the current Wi-Fi interface and SSID
-2. `Get-NetRoute` gets that interface's default gateway (the router)
-3. Fetches the gateway's home page over HTTP / HTTPS (3 s timeout, self-signed certs accepted)
-4. Identifies the brand from `<title>`, the `Server` header, the auth realm, and assets the page loads; matches first-run screen keywords
-5. Only if the SSID is allowlisted and the router uses HTTP Basic auth, tests the factory credentials
-
-### Known limitations
-
-- The active check supports HTTP Basic auth only. Newer TP-Link / ASUS login forms encrypt the password in JavaScript; in that case the tool asks you to check manually.
-- First-run screen detection is keyword-based and may have false positives or negatives.
-- Windows only for now.
-
-### Troubleshooting
-
-- **Always says "not connected to Wi-Fi" or asks for location permission**: since Windows 11 24H2, reading the Wi-Fi name requires location access. Go to Settings → Privacy & security → Location and turn on Location services and "Let desktop apps access your location".
-- **The scheduled task doesn't run**: run `schtasks /run /tn WifiGuard` and check `wifiguard.log`; re-run `.\install.ps1` after moving the folder.
-- **No notification**: make sure Windows notifications / Focus mode aren't hiding PowerShell's notifications.
+1. Find the current network and router address: `netsh wlan` and `Get-NetRoute` on Windows; `route -n get default` and `ipconfig getsummary` on macOS; `/proc/net/route` plus `iwgetid` or `nmcli` on Linux
+2. Fetch the router's home page over HTTP and HTTPS at the same time (3 s timeout, self-signed certificates accepted, system proxy bypassed)
+3. Work out the brand from `<title>`, the `Server` header, the auth realm and the files the page loads; look for first-run screen keywords
+4. Only if the SSID is in the allowlist and the router uses HTTP Basic auth, try the factory login
 
 ### Security design
 
-- Unauthorized networks are only read, never sent a password; factory credentials only ever go to the gateway itself (credentialed requests don't follow redirects and bypass system proxies).
-- Everything the router returns is untrusted: the page renders it with `textContent`, notifications receive it via an environment variable, and newlines are stripped before logging.
-- The demo server listens on `127.0.0.1` only, rejects foreign `Host` headers (DNS rebinding) and cross-site requests, and sets a CSP.
-- To report a vulnerability in this tool, see [SECURITY.md](SECURITY.md) (private reporting).
+- Networks you haven't authorized are only read, never sent a password. Factory credentials only ever go to the router itself: requests carrying them don't follow redirects and bypass system proxies.
+- Everything the router sends back is treated as untrusted: the page shows it with `textContent`; notifications get it through an environment variable or a command-line argument, never spliced into a script; newlines are stripped before logging.
+- The check page listens on `127.0.0.1` only, rejects foreign `Host` headers (DNS rebinding) and cross-site requests, and sets a CSP.
+- To report a vulnerability in WifiGuard, see [SECURITY.md](SECURITY.md).
 
-### Project structure
+### Troubleshooting
 
-| File | Description |
+- **Windows keeps saying you're not on Wi-Fi, or asks for location access**: since Windows 11 24H2, reading the Wi-Fi name needs location access. Go to Settings → Privacy & security → Location, turn on Location services and let desktop apps use it.
+- **macOS shows no Wi-Fi name**: since macOS 14, reading the SSID also needs location access. The check still runs; it just can't match the allowlist, so no password is tried.
+- **The background check doesn't run**: Windows `schtasks /run /tn WifiGuard`; Linux `systemctl --user status wifiguard`; macOS `launchctl list | grep wifiguard`. Reinstall after moving the folder.
+- **No notifications**: check your system's notification and Focus settings; Linux needs `notify-send`.
+
+### Known limitations
+
+- The factory-password test only supports HTTP Basic auth. Newer TP-Link / ASUS login forms encrypt the password in the browser; in that case you're asked to check by hand.
+- First-run screen detection is keyword-based and can be wrong either way.
+- On macOS / Linux the network is polled every 15 seconds.
+
+### Files
+
+| File | What it is |
 |---|---|
-| `wifiguard.py` | Main program (checks, notification, demo web server) |
-| `web.html` | Demo web page |
-| `site/index.html` | Tutorial website (Cloudflare Pages) |
-| `site/_headers` | Security headers for the tutorial site (CSP etc.) |
-| `install.ps1` | Install / uninstall the scheduled task |
-| `allowlist.txt` | SSIDs authorized for active testing |
-| `test_wifiguard.py` | Self-test (run by GitHub Actions on every push) |
+| `wifiguard.py` | The program (checks, notifications, check-page server) |
+| `web.html` | Local check page |
+| `site/` | Tutorial site (`index.html`, icons, `_headers` security headers) |
+| `install.ps1` | Install / remove the Windows scheduled task |
+| `install.sh` | Install / remove the macOS / Linux background service |
+| `allowlist.txt` | SSIDs authorized for the factory-password test |
+| `test_wifiguard.py` | Self-test (GitHub Actions runs it on all three systems on every push) |
 | `SECURITY.md` | How to report vulnerabilities |
 
 ### License
