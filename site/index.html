@@ -3,272 +3,351 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#2563eb">
-<title>WiFi 路由器自我檢查</title>
-<meta name="description" content="五分鐘檢查你連的 WiFi 路由器是否還在用出廠密碼：找到路由器位址、看看設定頁面、得到白話結論與處理方式。">
-<meta property="og:title" content="你連的 WiFi 安全嗎？路由器自我檢查">
+<meta name="theme-color" content="#1c1a17">
+<title>WifiGuard：路由器自我檢查</title>
+<meta name="description" content="連上 WiFi 後打開 192.168.1.1 看看：五分鐘自己確認路由器是不是還在用出廠密碼。A five-minute self-check for whether a Wi-Fi router still uses its factory password.">
+<meta property="og:title" content="WifiGuard：連上 WiFi 之後，打開 192.168.1.1 看看">
 <meta property="og:description" content="很多路由器裝好後沒改出廠密碼，連上 WiFi 的人都能接管。五分鐘自己檢查。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wifi-guard.jonasblue.me/">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
 <link rel="canonical" href="https://wifi-guard.jonasblue.me/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root {
-    --bg: #f6f7f9; --card: #fff; --text: #1d2430; --muted: #5d6675; --line: #e3e6eb;
-    --accent: #2563eb; --accent-bg: #e8f0fe; --high: #c62828; --high-bg: #fdecea;
-    --warn: #b45309; --warn-bg: #fff4e0; --ok: #15803d; --ok-bg: #e7f6ec;
+    --bg: #f5f2eb; --panel: #fffdf8; --ink: #1c1a17; --muted: #6b665c; --rule: #dcd5c7; --signal: #c4501b;
+    --high: #b42318; --high-bg: #f8e1dc; --warn: #94570a; --warn-bg: #f5e8cf; --ok: #2f6b3b; --ok-bg: #e1ecdc;
+    --sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #12151a; --card: #1b2028; --text: #e6e9ee; --muted: #9aa3b2; --line: #2b323d;
-      --accent: #60a5fa; --accent-bg: #1c2a40; --high: #f87171; --high-bg: #3a1d1d;
-      --warn: #fbbf24; --warn-bg: #3a2e15; --ok: #4ade80; --ok-bg: #16301f;
+      --bg: #15130f; --panel: #1d1a15; --ink: #ece6da; --muted: #a39b8d; --rule: #36312a; --signal: #f0743a;
+      --high: #f2826f; --high-bg: #3a1e19; --warn: #e2a54a; --warn-bg: #35280f; --ok: #84c08f; --ok-bg: #1c2c1f;
     }
   }
+  html[lang="en"] [lang="zh-Hant"], html[lang="zh-Hant"] [lang="en"] { display: none !important; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-         font: 16px/1.7 system-ui, "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 56px; }
-  h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.3; margin: 0 0 8px; }
-  h2 { font-size: 1.3rem; margin: 0 0 12px; }
-  h3 { font-size: 1.05rem; margin: 16px 0 6px; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.75 var(--sans); }
+  .wrap { max-width: 700px; margin: 0 auto; padding: 24px 20px 64px; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1.5px solid var(--ink); }
+  .brand { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--ink); text-decoration: none; }
+  .lang { font: 600 .82rem var(--mono); background: none; color: var(--ink); border: 1px solid var(--ink);
+          border-radius: 3px; padding: 3px 10px; cursor: pointer; }
+  h1 { font-size: clamp(1.9rem, 6.5vw, 2.8rem); line-height: 1.18; font-weight: 800; letter-spacing: -.015em; margin: 44px 0 16px; text-wrap: balance; }
+  h1 code { font-size: .9em; color: var(--signal); }
+  h2 { font-size: 1.45rem; line-height: 1.3; margin: 0 0 14px; }
+  h3 { font-size: 1.05rem; margin: 20px 0 6px; }
   p { margin: 0 0 12px; }
-  .lead { color: var(--muted); font-size: 1.08rem; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 20px; margin: 0 0 18px; }
-  .story { border-left: 4px solid var(--accent); background: var(--accent-bg); border-radius: 10px; padding: 14px 16px; margin: 18px 0 0; }
-  code { background: var(--line); padding: 1px 6px; border-radius: 6px; font-size: .92em; word-break: break-all; }
-  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; }
-  nav.toc a { color: var(--accent); text-decoration: none; border: 1px solid var(--line); background: var(--card);
-              padding: 4px 12px; border-radius: 99px; font-size: .92rem; }
-  a { color: var(--accent); }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-  .step { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
-  .step:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
-  .step[hidden] { display: none; }
-  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-         background: var(--accent); color: #fff; font-size: .85rem; font-weight: 700; margin-right: 6px; }
-  fieldset { border: 0; padding: 0; margin: 0; }
-  legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
-  label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 6px 0;
-              border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
-  label.opt:has(input:checked) { border-color: var(--accent); background: var(--accent-bg); }
-  label.opt input { margin-top: 6px; accent-color: var(--accent); }
-  label.opt small { display: block; color: var(--muted); }
-  details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
-  summary { cursor: pointer; font-weight: 600; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-  input[type=text] { flex: 1 1 200px; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
-                     border-radius: 10px; background: var(--bg); color: var(--text); }
-  .btn { display: inline-block; font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 0;
-         background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; }
-  .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  a { color: var(--ink); text-decoration-color: var(--signal); text-underline-offset: 3px; }
+  code { font-family: var(--mono); font-size: .9em; }
+  :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+  .lead { font-size: 1.1rem; color: var(--muted); max-width: 34em; }
+  .story { margin: 24px 0 0; padding-left: 16px; border-left: 3px solid var(--signal); color: var(--muted); font-size: .97rem; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 28px 0 8px; font-size: .92rem; }
+  nav.toc a { text-decoration: none; color: var(--muted); }
+  nav.toc a:hover { color: var(--ink); text-decoration: underline; text-decoration-color: var(--signal); }
+  .label { font: 600 .74rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--signal); margin: 0 0 12px; }
+  section { border-top: 1px solid var(--rule); padding: 36px 0 20px; }
+  ul, ol { padding-left: 1.3em; margin: 0 0 12px; }
+  li { margin: 5px 0; }
   .hint { color: var(--muted); font-size: .9rem; }
-  .chip { font: inherit; font-size: .9rem; padding: 2px 12px; border-radius: 99px; border: 1px solid var(--line);
-          background: var(--card); color: var(--accent); cursor: pointer; }
   .err { color: var(--high); font-size: .9rem; }
 
-  #verdict { border-radius: 12px; padding: 18px 20px; }
-  #verdict b { display: block; font-size: 1.35rem; margin-bottom: 4px; }
-  .v-HIGH { background: var(--high-bg); color: var(--high); }
-  .v-WARN { background: var(--warn-bg); color: var(--warn); }
-  .v-OK { background: var(--ok-bg); color: var(--ok); }
-  #todo { margin: 14px 0 0; padding-left: 1.3em; }
-  textarea { width: 100%; min-height: 170px; font: inherit; font-size: .95rem; padding: 10px 12px; border: 1px solid var(--line);
-             border-radius: 10px; background: var(--bg); color: var(--text); resize: vertical; }
+  .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 20px 20px; }
+  .step { border-top: 1px dashed var(--rule); padding-top: 18px; margin-top: 18px; }
+  .step:first-child { border-top: 0; margin-top: 0; }
+  .step[hidden], #report[hidden], #copied[hidden], #addr-err[hidden], #others-warn[hidden] { display: none; }
+  .no { font: 700 .8rem var(--mono); color: var(--signal); margin-right: 8px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend, .step-title { font-weight: 700; margin-bottom: 10px; padding: 0; }
+  label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 6px 0; cursor: pointer;
+              border: 1px solid var(--rule); border-radius: 4px; background: var(--bg); }
+  label.opt:has(input:checked) { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--signal); }
+  label.opt input { margin-top: 7px; accent-color: var(--signal); }
+  label.opt small { display: block; color: var(--muted); }
+  details { border-bottom: 1px dashed var(--rule); padding: 6px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details ol { margin: 6px 0 8px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  input[type=text] { flex: 1 1 200px; min-width: 0; font: 1rem var(--mono); padding: 10px 12px; border: 1px solid var(--rule);
+                     border-radius: 4px; background: var(--bg); color: var(--ink); }
+  #ssid { font-family: var(--sans); }
+  .btn { display: inline-block; font: 600 .98rem var(--sans); padding: 10px 18px; border-radius: 4px; border: 1px solid var(--ink);
+         background: var(--ink); color: var(--bg); cursor: pointer; text-decoration: none; }
+  .btn.ghost { background: none; color: var(--ink); }
+  .btn[aria-disabled=true] { opacity: .4; pointer-events: none; }
+  .chip { font: .88rem var(--mono); padding: 3px 10px; border-radius: 3px; border: 1px solid var(--rule);
+          background: var(--bg); color: var(--ink); cursor: pointer; }
+  .chip:hover { border-color: var(--ink); }
+
+  #verdict { border-left: 6px solid var(--rule); padding: 14px 18px; }
+  #verdict b { display: block; font-size: 1.3rem; margin-bottom: 2px; }
+  .v-HIGH { border-color: var(--high) !important; background: var(--high-bg); } .v-HIGH b { color: var(--high); }
+  .v-WARN { border-color: var(--warn) !important; background: var(--warn-bg); } .v-WARN b { color: var(--warn); }
+  .v-OK { border-color: var(--ok) !important; background: var(--ok-bg); } .v-OK b { color: var(--ok); }
+  #todo { margin: 14px 0 0; }
+  textarea { width: 100%; min-height: 190px; font: .95rem/1.6 var(--sans); padding: 10px 12px; border: 1px solid var(--rule);
+             border-radius: 4px; background: var(--bg); color: var(--ink); resize: vertical; }
 
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; }
-  ul, ol { padding-left: 1.3em; margin: 0 0 12px; }
-  li { margin: 4px 0; }
-  .law { border: 1px solid var(--warn); background: var(--warn-bg); }
-  .law h2 { color: var(--warn); }
-  footer { color: var(--muted); font-size: .88rem; text-align: center; margin-top: 28px; }
+  table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+  th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font: 600 .74rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  td code { white-space: nowrap; }
+  .law { border-left: 3px solid var(--warn); padding-left: 16px; }
+  footer { border-top: 1.5px solid var(--ink); margin-top: 24px; padding-top: 14px; color: var(--muted); font-size: .86rem;
+           display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>你連的 WiFi 安全嗎？</h1>
-    <p class="lead">很多路由器裝好之後，從來沒人改過出廠密碼。只要連上同一個 WiFi，任何人都能打開它的設定頁面。花五分鐘，自己檢查看看。</p>
-    <div class="story">
-      <b>真實案例：</b>我在課堂上連上老師提供的 WiFi，在瀏覽器打開 <code>192.168.1.1</code>，發現路由器還在用出廠密碼，可以直接登入修改設定。我沒有改任何東西，馬上通報了老師。這種狀況比你想的還常見。
-    </div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#">
+      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1c1a17"/><g fill="none" stroke="#f5f2eb" stroke-width="6" stroke-linecap="round"><path d="M12.1 25.3A26 26 0 0 1 51.9 25.3"/><path d="M20.5 32.4A15 15 0 0 1 43.5 32.4"/></g><g fill="#ef6a2a"><circle cx="32" cy="42" r="5.5"/><path d="M30 44h4l1.6 8h-7.2z"/></g></svg>
+      WifiGuard
+    </a>
+    <button class="lang" id="lang" type="button" aria-label="Switch language / 切換語言"><span lang="zh-Hant">EN</span><span lang="en">中文</span></button>
   </header>
 
-  <nav class="toc" aria-label="目錄">
-    <a href="#why">為什麼危險</a>
-    <a href="#check">開始自我檢查</a>
-    <a href="#defaults">常見出廠密碼</a>
-    <a href="#fix">怎麼修好</a>
-    <a href="#law">法律提醒</a>
-    <a href="#tool">自動檢查工具</a>
+  <h1><span lang="zh-Hant">連上 WiFi 之後，<br>打開 <code>192.168.1.1</code> 看看</span><span lang="en">On someone's Wi-Fi?<br>Try opening <code>192.168.1.1</code></span></h1>
+  <p class="lead" lang="zh-Hant">很多路由器裝好之後，出廠密碼就沒人改過，同一個 WiFi 上的任何人都可能打開它的設定頁。這個頁面帶你花五分鐘自己確認。</p>
+  <p class="lead" lang="en">A lot of routers still have the password they came with, and anyone on the same Wi-Fi can open their settings page. This page walks you through checking in about five minutes.</p>
+  <p class="story" lang="zh-Hant">這個專案是這樣開始的：有次上課，我連上老師的 WiFi，順手打開 <code>192.168.1.1</code>，發現路由器還在用出廠密碼，誰都能登進去改設定。我什麼都沒動，下課就跟老師說了。</p>
+  <p class="story" lang="en">How this started: in class I joined my teacher's Wi-Fi, opened <code>192.168.1.1</code> out of curiosity, and found the router still accepted its factory password. Anyone could have logged in and changed things. I didn't touch anything and told my teacher after class.</p>
+
+  <nav class="toc" aria-label="Contents">
+    <a href="#check"><span lang="zh-Hant">自我檢查</span><span lang="en">Self-check</span></a>
+    <a href="#why"><span lang="zh-Hant">為什麼危險</span><span lang="en">Why it matters</span></a>
+    <a href="#defaults"><span lang="zh-Hant">出廠密碼</span><span lang="en">Factory passwords</span></a>
+    <a href="#fix"><span lang="zh-Hant">怎麼處理</span><span lang="en">What to do</span></a>
+    <a href="#law"><span lang="zh-Hant">法律</span><span lang="en">Legal</span></a>
+    <a href="#tool"><span lang="zh-Hant">自動檢查工具</span><span lang="en">Auto-check tool</span></a>
   </nav>
 
-  <section id="why" class="card">
-    <h2>路由器被接管，會發生什麼事？</h2>
-    <p>路由器是所有連線的「大門」。拿到它的管理權限的人可以：</p>
-    <ul>
-      <li><b>把你導到假網站</b>：修改 DNS，你輸入正確的網址，卻打開長得一模一樣的釣魚網站。</li>
-      <li><b>偷看、竄改流量</b>：沒有加密的連線內容都可能被看到。</li>
-      <li><b>改掉 WiFi 密碼</b>，讓所有人都連不上。</li>
-      <li><b>開後門</b>：打開遠端管理，之後從網路上任何地方都能進來。</li>
+  <section id="check" aria-labelledby="check-h">
+    <p class="label">01</p>
+    <h2 id="check-h"><span lang="zh-Hant">自我檢查</span><span lang="en">Self-check</span></h2>
+    <p class="hint"><span lang="zh-Hant">全部在你的瀏覽器裡完成，這個網站不會收集或傳送任何資料。</span><span lang="en">Everything happens in your browser. This site doesn't collect or send anything.</span></p>
+
+    <div class="panel">
+      <div class="step">
+        <fieldset>
+          <legend><span class="no">1</span><span lang="zh-Hant">這是誰的 WiFi？</span><span lang="en">Whose Wi-Fi is this?</span></legend>
+          <label class="opt"><input type="radio" name="owner" value="mine"><span><span lang="zh-Hant">我自己的</span><span lang="en">Mine</span>
+            <small><span lang="zh-Hant">家裡的、自己架的</span><span lang="en">At home, or one I set up</span></small></span></label>
+          <label class="opt"><input type="radio" name="owner" value="others"><span><span lang="zh-Hant">別人的</span><span lang="en">Someone else's</span>
+            <small><span lang="zh-Hant">學校、公司、咖啡店、飯店、朋友家</span><span lang="en">School, work, a café, a hotel, a friend's place</span></small></span></label>
+        </fieldset>
+      </div>
+
+      <div class="step" id="s-addr" hidden>
+        <p class="step-title"><span class="no">2</span><span lang="zh-Hant">找到路由器的位址</span><span lang="en">Find the router's address</span></p>
+        <p lang="zh-Hant">也叫「預設閘道」，通常長得像 <code>192.168.0.1</code> 或 <code>192.168.1.1</code>。</p>
+        <p lang="en">It's also called the "default gateway" and usually looks like <code>192.168.0.1</code> or <code>192.168.1.1</code>.</p>
+        <details><summary>Windows</summary>
+          <ol lang="zh-Hant"><li>按 <code>Win + R</code>，輸入 <code>cmd</code>，按 Enter。</li><li>輸入 <code>ipconfig</code>，按 Enter。</li><li>在「Wireless LAN adapter Wi-Fi」底下找「預設閘道」。</li></ol>
+          <ol lang="en"><li>Press <code>Win + R</code>, type <code>cmd</code>, press Enter.</li><li>Type <code>ipconfig</code>, press Enter.</li><li>Under "Wireless LAN adapter Wi-Fi", find "Default Gateway".</li></ol></details>
+        <details><summary>macOS</summary>
+          <ol lang="zh-Hant"><li>系統設定 → Wi-Fi → 目前網路旁的「詳細資訊」。</li><li>點「TCP/IP」，看「路由器」那一欄。</li></ol>
+          <ol lang="en"><li>System Settings → Wi-Fi → "Details" next to your network.</li><li>Open "TCP/IP" and look at "Router".</li></ol></details>
+        <details><summary>iPhone / iPad</summary>
+          <ol lang="zh-Hant"><li>設定 → Wi-Fi → 點目前網路旁的 ⓘ。</li><li>往下找「路由器」。</li></ol>
+          <ol lang="en"><li>Settings → Wi-Fi → tap ⓘ next to your network.</li><li>Scroll down to "Router".</li></ol></details>
+        <details><summary>Android</summary>
+          <ol lang="zh-Hant"><li>設定 → 網路和網際網路 → Wi-Fi → 點目前的網路。</li><li>展開「詳細資料」或「進階」，找「閘道」或「路由器」（各家手機名稱不太一樣）。</li></ol>
+          <ol lang="en"><li>Settings → Network &amp; internet → Wi-Fi → tap your network.</li><li>Open "Details" or "Advanced" and look for "Gateway" or "Router" (names vary by phone).</li></ol></details>
+        <details><summary>Linux</summary>
+          <p lang="zh-Hant">在終端機輸入 <code>ip route</code>，<code>default via</code> 後面那個位址就是。</p>
+          <p lang="en">Run <code>ip route</code> in a terminal. The address after <code>default via</code> is the one.</p></details>
+        <div class="row">
+          <input type="text" id="addr" data-ph-zh="例如 192.168.1.1" data-ph-en="e.g. 192.168.1.1" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Router address">
+          <a class="btn" id="open" target="_blank" rel="noopener noreferrer" aria-disabled="true"><span lang="zh-Hant">在新分頁打開</span><span lang="en">Open in a new tab</span></a>
+        </div>
+        <div class="row">
+          <span class="hint"><span lang="zh-Hant">不知道的話，試試常見的：</span><span lang="en">Not sure? Try a common one:</span></span>
+          <button type="button" class="chip" data-addr="192.168.0.1">192.168.0.1</button>
+          <button type="button" class="chip" data-addr="192.168.1.1">192.168.1.1</button>
+          <button type="button" class="chip" data-addr="10.0.0.1">10.0.0.1</button>
+        </div>
+        <p class="err" id="addr-err" hidden><span lang="zh-Hant">這看起來不是內網位址。路由器位址通常是 192.168.x.x、10.x.x.x 或 172.16–31.x.x。</span><span lang="en">That doesn't look like a local address. Router addresses are usually 192.168.x.x, 10.x.x.x or 172.16–31.x.x.</span></p>
+        <div class="row">
+          <input type="text" id="ssid" data-ph-zh="WiFi 名稱（選填，會放進通報訊息）" data-ph-en="Wi-Fi name (optional, goes into the message)" autocomplete="off" aria-label="Wi-Fi name">
+        </div>
+      </div>
+
+      <div class="step" id="s-seen" hidden>
+        <fieldset>
+          <legend><span class="no">3</span><span lang="zh-Hant">打開之後，看到什麼？</span><span lang="en">What did you see?</span></legend>
+          <label class="opt"><input type="radio" name="seen" value="none"><span><span lang="zh-Hant">打不開、一直轉圈，或顯示無法連線</span><span lang="en">Nothing loads, it spins forever, or says it can't connect</span></span></label>
+          <label class="opt"><input type="radio" name="seen" value="setup"><span><span lang="zh-Hant">要我建立密碼，或跳出快速設定</span><span lang="en">It asks me to create a password, or shows a setup wizard</span>
+            <small><span lang="zh-Hant">還沒輸入任何密碼就出現設定精靈</span><span lang="en">Before you've entered any password</span></small></span></label>
+          <label class="opt"><input type="radio" name="seen" value="open"><span><span lang="zh-Hant">直接進到設定畫面，沒問密碼</span><span lang="en">It went straight to the settings without asking for a password</span></span></label>
+          <label class="opt"><input type="radio" name="seen" value="login"><span><span lang="zh-Hant">網頁上有登入畫面，要輸入密碼</span><span lang="en">A login page asking for a password</span></span></label>
+          <label class="opt"><input type="radio" name="seen" value="basic"><span><span lang="zh-Hant">瀏覽器跳出小視窗，要帳號和密碼</span><span lang="en">A small browser pop-up asking for a username and password</span>
+            <small><span lang="zh-Hant">通常是比較舊的機種</span><span lang="en">Usually an older model</span></small></span></label>
+        </fieldset>
+        <p class="hint" id="others-warn" hidden><b><span lang="zh-Hant">這是別人的網路：看就好，不要按設定，也不要試密碼。</span><span lang="en">This isn't your network: just look. Don't click any settings and don't try passwords.</span></b></p>
+      </div>
+
+      <div class="step" id="s-try" hidden>
+        <fieldset>
+          <legend><span class="no">4</span><span lang="zh-Hant">用出廠密碼登入看看（只限你自己的路由器）</span><span lang="en">Try the factory password (your own router only)</span></legend>
+          <p class="hint" lang="zh-Hant">出廠密碼通常印在路由器底部的貼紙上，或看下面的<a href="#defaults">常見出廠密碼</a>。貼紙上的「WiFi 密碼」通常不是「管理密碼」。</p>
+          <p class="hint" lang="en">It's usually on the sticker under the router, or see <a href="#defaults">common factory passwords</a> below. The Wi-Fi password on the sticker is usually not the admin password.</p>
+          <label class="opt"><input type="radio" name="tried" value="works"><span><span lang="zh-Hant">登得進去</span><span lang="en">It worked</span></span></label>
+          <label class="opt"><input type="radio" name="tried" value="fails"><span><span lang="zh-Hant">登不進去</span><span lang="en">It didn't work</span></span></label>
+        </fieldset>
+      </div>
+
+      <div class="step" id="s-result" hidden aria-live="polite">
+        <p class="step-title"><span class="no">→</span><span lang="zh-Hant">結果</span><span lang="en">Result</span></p>
+        <div id="verdict"><b></b><span></span></div>
+        <ol id="todo"></ol>
+        <div id="report" hidden>
+          <h3><span lang="zh-Hant">傳給管理者的訊息（可以先改一改）</span><span lang="en">Message for the admin (edit as you like)</span></h3>
+          <textarea id="report-text" aria-label="Report"></textarea>
+          <div class="row"><button class="btn ghost" id="copy" type="button"><span lang="zh-Hant">複製</span><span lang="en">Copy</span></button>
+            <span class="hint" id="copied" hidden><span lang="zh-Hant">已複製</span><span lang="en">Copied</span></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="why">
+    <p class="label">02</p>
+    <h2><span lang="zh-Hant">路由器被接管會怎樣</span><span lang="en">What happens if someone takes over the router</span></h2>
+    <p lang="zh-Hant">家裡或教室的每一條連線都經過路由器。拿到它管理權限的人可以：</p>
+    <p lang="en">Every connection in the house or classroom goes through the router. Whoever controls it can:</p>
+    <ul lang="zh-Hant">
+      <li>改 DNS：你網址打對了，打開的卻是長得一模一樣的釣魚網站。</li>
+      <li>看到、甚至竄改沒加密的連線。</li>
+      <li>改掉 WiFi 密碼，讓大家都連不上。</li>
+      <li>打開遠端管理，之後從外面也能隨時進來。</li>
     </ul>
-    <p class="hint">重點不是「有沒有人會這樣做」，而是「門有沒有鎖」。</p>
+    <ul lang="en">
+      <li>Change DNS, so typing the right address lands you on a look-alike phishing site.</li>
+      <li>See, or even alter, unencrypted traffic.</li>
+      <li>Change the Wi-Fi password and lock everyone out.</li>
+      <li>Turn on remote management and get back in from anywhere later.</li>
+    </ul>
   </section>
 
-  <section id="check" class="card" aria-labelledby="check-h">
-    <h2 id="check-h">開始自我檢查</h2>
-    <p class="hint">全部在你的瀏覽器裡完成，這個網站不會收集或傳送任何資料。</p>
-
-    <div class="step">
-      <fieldset>
-        <legend><span class="num">1</span>這是誰的 WiFi？</legend>
-        <label class="opt"><input type="radio" name="owner" value="mine"><span>我自己的（家裡、自己架的）</span></label>
-        <label class="opt"><input type="radio" name="owner" value="others"><span>別人的<small>學校、公司、咖啡店、飯店、朋友家……</small></span></label>
-      </fieldset>
-    </div>
-
-    <div class="step" id="s-addr" hidden>
-      <p><b><span class="num">2</span>找到路由器的位址</b></p>
-      <p>路由器位址也叫「預設閘道」或「路由器」，通常長得像 <code>192.168.0.1</code> 或 <code>192.168.1.1</code>。依你的裝置查詢：</p>
-      <details><summary>Windows</summary>
-        <ol><li>按 <code>Win + R</code>，輸入 <code>cmd</code> 按 Enter。</li>
-            <li>輸入 <code>ipconfig</code> 按 Enter。</li>
-            <li>在「Wireless LAN adapter Wi-Fi」底下找「預設閘道」（Default Gateway）。</li></ol></details>
-      <details><summary>macOS</summary>
-        <ol><li>系統設定 → Wi-Fi → 目前網路旁的「詳細資訊」。</li>
-            <li>點「TCP/IP」，看「路由器」那一欄。</li></ol></details>
-      <details><summary>iPhone / iPad</summary>
-        <ol><li>設定 → Wi-Fi → 點目前網路旁的 ⓘ。</li>
-            <li>往下找「路由器」。</li></ol></details>
-      <details><summary>Android</summary>
-        <ol><li>設定 → 網路和網際網路 → Wi-Fi → 點目前的網路。</li>
-            <li>展開「詳細資料」或「進階」，找「閘道」或「路由器」。（各廠牌名稱略有不同）</li></ol></details>
-      <div class="row">
-        <input type="text" id="addr" placeholder="例如 192.168.1.1" inputmode="url" autocomplete="off" aria-label="路由器位址">
-        <a class="btn" id="open" target="_blank" rel="noopener noreferrer" aria-disabled="true">在新分頁打開</a>
-      </div>
-      <div class="row" aria-label="常見位址">
-        <span class="hint">不知道？試試常見的：</span>
-        <button type="button" class="chip" data-addr="192.168.0.1">192.168.0.1</button>
-        <button type="button" class="chip" data-addr="192.168.1.1">192.168.1.1</button>
-        <button type="button" class="chip" data-addr="10.0.0.1">10.0.0.1</button>
-      </div>
-      <p class="err" id="addr-err" hidden>這看起來不是內網位址。路由器位址通常是 192.168.x.x、10.x.x.x 或 172.16–31.x.x。</p>
-      <div class="row">
-        <input type="text" id="ssid" placeholder="WiFi 名稱（選填，用於通報範本）" autocomplete="off" aria-label="WiFi 名稱">
-      </div>
-    </div>
-
-    <div class="step" id="s-seen" hidden>
-      <fieldset>
-        <legend><span class="num">3</span>打開後，你看到什麼？</legend>
-        <label class="opt"><input type="radio" name="seen" value="none"><span>打不開、一直轉圈、或顯示「無法連上這個網站」</span></label>
-        <label class="opt"><input type="radio" name="seen" value="setup"><span>要我「建立密碼」、「設定管理員密碼」或「快速設定」<small>還沒輸入任何密碼就出現設定精靈</small></span></label>
-        <label class="opt"><input type="radio" name="seen" value="open"><span>直接進到設定畫面，完全沒有要密碼</span></label>
-        <label class="opt"><input type="radio" name="seen" value="login"><span>網頁上有登入畫面，要輸入密碼</span></label>
-        <label class="opt"><input type="radio" name="seen" value="basic"><span>瀏覽器跳出一個小視窗，要輸入「使用者名稱」和「密碼」<small>這通常是比較舊的機種</small></span></label>
-      </fieldset>
-      <p class="hint" id="others-warn" hidden>⚠️ 這是別人的網路：<b>看就好，請不要按任何設定、也不要嘗試輸入密碼。</b></p>
-    </div>
-
-    <div class="step" id="s-try" hidden>
-      <fieldset>
-        <legend><span class="num">4</span>用出廠密碼登入看看（只限你自己的路由器）</legend>
-        <p class="hint">出廠密碼通常印在路由器底部的貼紙上，或參考下方<a href="#defaults">常見出廠密碼</a>。注意：貼紙上的「WiFi 密碼」通常不是「管理密碼」。</p>
-        <label class="opt"><input type="radio" name="tried" value="works"><span>出廠密碼登入成功了</span></label>
-        <label class="opt"><input type="radio" name="tried" value="fails"><span>出廠密碼登不進去</span></label>
-      </fieldset>
-    </div>
-
-    <div class="step" id="s-result" hidden aria-live="polite">
-      <p><b><span class="num">✓</span>檢查結果</b></p>
-      <div id="verdict"><b></b><span></span></div>
-      <ol id="todo"></ol>
-      <div id="report" hidden>
-        <h3>通報範本（可直接修改後複製傳給管理者）</h3>
-        <textarea id="report-text" aria-label="通報範本"></textarea>
-        <div class="row"><button class="btn" id="copy" type="button">複製</button><span class="hint" id="copied" hidden>已複製</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="defaults" class="card">
-    <h2>常見品牌出廠管理密碼</h2>
-    <p>以下是常見的出廠預設值，實際依機型與韌體版本而異。<b>許多新機型出廠沒有預設密碼，第一次打開時會要求你自己建立</b>——如果你看到這個畫面，代表還沒人設定過。</p>
+  <section id="defaults">
+    <p class="label">03</p>
+    <h2><span lang="zh-Hant">常見的出廠管理密碼</span><span lang="en">Common factory admin passwords</span></h2>
+    <p lang="zh-Hant">以下是常見的出廠值，實際要看機型和韌體版本。很多新機種出廠沒有預設密碼，第一次打開會要你自己設；如果你看到這個畫面，代表還沒人設過。</p>
+    <p lang="en">These are common defaults; the real ones depend on model and firmware. Many newer models have no default password and ask you to create one the first time. If you see that screen, nobody has set it up yet.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>品牌</th><th>常見位址</th><th>出廠帳號 / 密碼</th></tr></thead>
+        <thead><tr><th><span lang="zh-Hant">品牌</span><span lang="en">Brand</span></th><th><span lang="zh-Hant">常見位址</span><span lang="en">Address</span></th><th><span lang="zh-Hant">出廠帳號 / 密碼</span><span lang="en">Factory login</span></th></tr></thead>
         <tbody>
-          <tr><td>TP-Link</td><td><code>192.168.0.1</code>、<code>192.168.1.1</code>、<code>tplinkwifi.net</code></td><td>舊機種 admin / admin；新機種首次需自行建立</td></tr>
-          <tr><td>ASUS</td><td><code>192.168.50.1</code>、<code>router.asus.com</code></td><td>舊機種 admin / admin；新機種首次需自行建立</td></tr>
-          <tr><td>D-Link</td><td><code>192.168.0.1</code></td><td>admin / （空白）</td></tr>
-          <tr><td>Netgear</td><td><code>192.168.1.1</code>、<code>routerlogin.net</code></td><td>admin / password</td></tr>
-          <tr><td>ZyXEL</td><td><code>192.168.1.1</code></td><td>admin / 1234（或貼紙上的密碼）</td></tr>
-          <tr><td>Tenda</td><td><code>192.168.0.1</code>、<code>tendawifi.com</code></td><td>admin / admin 或空白</td></tr>
-          <tr><td>小米</td><td><code>192.168.31.1</code>、<code>miwifi.com</code></td><td>首次需自行建立</td></tr>
-          <tr><td>中華電信數據機</td><td><code>192.168.1.1</code></td><td>依機型不同，通常印在機身貼紙</td></tr>
+          <tr><td>TP-Link</td><td><code>192.168.0.1</code><br><code>tplinkwifi.net</code></td><td><span lang="zh-Hant">舊機種 admin / admin；新機種第一次要自己設</span><span lang="en">Older: admin / admin. Newer: you create one</span></td></tr>
+          <tr><td>ASUS</td><td><code>192.168.50.1</code><br><code>router.asus.com</code></td><td><span lang="zh-Hant">舊機種 admin / admin；新機種第一次要自己設</span><span lang="en">Older: admin / admin. Newer: you create one</span></td></tr>
+          <tr><td>D-Link</td><td><code>192.168.0.1</code></td><td><span lang="zh-Hant">admin /（空白）</span><span lang="en">admin / (blank)</span></td></tr>
+          <tr><td>Netgear</td><td><code>192.168.1.1</code><br><code>routerlogin.net</code></td><td>admin / password</td></tr>
+          <tr><td>ZyXEL</td><td><code>192.168.1.1</code></td><td><span lang="zh-Hant">admin / 1234（或貼紙上的密碼）</span><span lang="en">admin / 1234 (or the one on the sticker)</span></td></tr>
+          <tr><td>Tenda</td><td><code>192.168.0.1</code><br><code>tendawifi.com</code></td><td><span lang="zh-Hant">admin / admin 或空白</span><span lang="en">admin / admin or blank</span></td></tr>
+          <tr><td><span lang="zh-Hant">小米</span><span lang="en">Xiaomi</span></td><td><code>192.168.31.1</code><br><code>miwifi.com</code></td><td><span lang="zh-Hant">第一次要自己設</span><span lang="en">You create one</span></td></tr>
+          <tr><td><span lang="zh-Hant">中華電信數據機</span><span lang="en">Chunghwa Telecom modem</span></td><td><code>192.168.1.1</code></td><td><span lang="zh-Hant">看機型，通常印在機身貼紙</span><span lang="en">Depends on model; usually on the sticker</span></td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <section id="fix" class="card">
-    <h2>怎麼修好？</h2>
-    <h3>如果是你自己的路由器</h3>
-    <ol>
-      <li><b>改掉管理密碼</b>：用 12 字以上、別處沒用過的密碼。這和 WiFi 密碼是兩件事，兩個都要設。</li>
-      <li><b>更新韌體</b>：設定頁面通常有「韌體升級」或「系統工具」。</li>
-      <li><b>關閉「遠端管理」</b>：除非你真的需要從外面管理。</li>
-      <li><b>關閉 WPS</b>：按鈕配對方便，但有已知弱點。</li>
-      <li><b>給客人用「訪客網路」</b>：客人連得上網，但碰不到你的路由器和家裡的裝置。</li>
+  <section id="fix">
+    <p class="label">04</p>
+    <h2><span lang="zh-Hant">怎麼處理</span><span lang="en">What to do</span></h2>
+    <h3><span lang="zh-Hant">你自己的路由器</span><span lang="en">Your own router</span></h3>
+    <ol lang="zh-Hant">
+      <li>換掉管理密碼：12 字以上、別的地方沒用過。它和 WiFi 密碼是兩回事，兩個都要設。</li>
+      <li>更新韌體，通常在「系統工具」或「韌體升級」。</li>
+      <li>關掉遠端管理，除非你真的需要從外面連回來。</li>
+      <li>關掉 WPS。按鈕配對很方便，但有已知的弱點。</li>
+      <li>客人用訪客網路：上得了網，但碰不到你的路由器和家裡其他裝置。</li>
     </ol>
-    <h3>如果是學校、公司、店家的網路</h3>
-    <ol>
-      <li><b>不要自己登入或修改</b>，即使你知道密碼。</li>
-      <li>用上面的<b>通報範本</b>告訴管理者（老師、網管、店長）。</li>
-      <li>建議管理者：改強密碼、開啟「AP 隔離 / 訪客網路」，讓連線者打不開管理頁面。</li>
+    <ol lang="en">
+      <li>Change the admin password: 12+ characters, not used anywhere else. It's separate from the Wi-Fi password; set both.</li>
+      <li>Update the firmware, usually under "System Tools" or "Firmware Upgrade".</li>
+      <li>Turn off remote management unless you really need to get in from outside.</li>
+      <li>Turn off WPS. Push-button pairing is handy but has known weaknesses.</li>
+      <li>Give guests a guest network: they get internet but can't reach your router or your other devices.</li>
+    </ol>
+    <h3><span lang="zh-Hant">學校、公司、店家的網路</span><span lang="en">School, work or shop networks</span></h3>
+    <ol lang="zh-Hant">
+      <li>不要自己登入或修改，就算你知道密碼。</li>
+      <li>用上面產生的訊息告訴管理者（老師、網管、店長）。</li>
+      <li>建議他們改成強密碼，並開「AP 隔離」或訪客網路。</li>
+    </ol>
+    <ol lang="en">
+      <li>Don't log in or change anything yourself, even if you know the password.</li>
+      <li>Send the admin (teacher, IT, shop owner) the message generated above.</li>
+      <li>Suggest a strong password plus client (AP) isolation or a guest network.</li>
     </ol>
   </section>
 
-  <section id="law" class="card law">
-    <h2>⚠️ 法律提醒</h2>
-    <p>在台灣，未經授權輸入他人的帳號密碼登入電腦或相關設備，可能觸犯<b>《刑法》第 358 條</b>，即使出於好意也一樣。</p>
-    <ul>
-      <li>對<b>別人的</b>網路：只「打開頁面看看」，不要嘗試任何密碼、不要按設定。</li>
-      <li>發現問題：<b>通報管理者</b>，而不是自己動手修。</li>
-      <li>只在<b>你自己的</b>，或已取得<b>明確授權</b>的網路上測試密碼。</li>
+  <section id="law">
+    <p class="label">05</p>
+    <div class="law">
+      <h2><span lang="zh-Hant">法律上要注意</span><span lang="en">The legal side</span></h2>
+      <p lang="zh-Hant">在台灣，沒有授權就輸入別人的帳號密碼登入電腦或相關設備，可能觸犯《刑法》第 358 條，出於好意也一樣。</p>
+      <p lang="en">In Taiwan, logging in to someone else's computer or device with their credentials without permission can violate Article 358 of the Criminal Code, even with good intentions. Most countries have similar laws.</p>
+      <ul lang="zh-Hant">
+        <li>別人的網路：只打開頁面看，不試密碼、不按設定。</li>
+        <li>發現問題：告訴管理者，不要自己動手修。</li>
+        <li>只在你自己的、或明確同意你測試的網路上試密碼。</li>
+      </ul>
+      <ul lang="en">
+        <li>Someone else's network: open the page and look. Don't try passwords or click settings.</li>
+        <li>Found a problem: tell the admin instead of fixing it yourself.</li>
+        <li>Only try passwords on your own network, or one you've clearly been allowed to test.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tool">
+    <p class="label">06</p>
+    <h2><span lang="zh-Hant">讓電腦每次連網都自動檢查</span><span lang="en">Check automatically every time you connect</span></h2>
+    <p lang="zh-Hant">WifiGuard 是一支小程式，Windows、macOS、Linux 都能用。每次換網路，它就看一次路由器，有問題會跳通知。</p>
+    <p lang="en">WifiGuard is a small program for Windows, macOS and Linux. Each time you switch networks it looks at the router and notifies you if something's off.</p>
+    <ul lang="zh-Hant">
+      <li>別人的網路只看不登入；只有你列為授權的網路才會測出廠密碼。</li>
+      <li>附一個本機網頁，按一下就檢查，中英文都有。</li>
+      <li>開放原始碼（MIT），做了什麼都看得到。</li>
     </ul>
-  </section>
-
-  <section id="tool" class="card">
-    <h2>進階：連上 WiFi 自動檢查（Windows）</h2>
-    <p>不想每次手動檢查？下載 WifiGuard，它會在你每次連上 WiFi 時自動檢查路由器設定頁面，發現問題就跳出通知。</p>
-    <ul>
-      <li>在別人的網路上<b>只看不登入</b>；只有你列為授權的網路，才會測試出廠密碼。</li>
-      <li>內含本機 Demo 網頁，一鍵檢查、白話說明結果。</li>
-      <li>開放原始碼（MIT 授權），可以自己檢查程式在做什麼。</li>
+    <ul lang="en">
+      <li>On other people's networks it only looks. Factory passwords are tested only on networks you've authorized.</li>
+      <li>Comes with a local page: one click to check, in English or Chinese.</li>
+      <li>Open source (MIT), so you can read exactly what it does.</li>
     </ul>
     <div class="row">
-      <a class="btn" href="https://github.com/JonasChen0103/wifi-guard/archive/refs/heads/main.zip">下載 ZIP</a>
-      <a class="btn" href="https://github.com/JonasChen0103/wifi-guard" target="_blank" rel="noopener">在 GitHub 查看原始碼與教學</a>
+      <a class="btn" href="https://github.com/JonasChen0103/wifi-guard/archive/refs/heads/main.zip"><span lang="zh-Hant">下載 ZIP</span><span lang="en">Download ZIP</span></a>
+      <a class="btn ghost" href="https://github.com/JonasChen0103/wifi-guard" target="_blank" rel="noopener"><span lang="zh-Hant">GitHub 原始碼</span><span lang="en">Source on GitHub</span></a>
     </div>
-    <h3>快速開始</h3>
-    <ol>
-      <li>安裝 <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a>（安裝時勾選「Add python.exe to PATH」）。</li>
-      <li>解壓縮下載的 ZIP，在資料夾裡按右鍵 →「在終端機中開啟」。</li>
-      <li>輸入 <code>python wifiguard.py --web</code>，瀏覽器會打開檢查頁面。</li>
-      <li>想要連上 WiFi 時自動檢查：輸入 <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code>。</li>
+    <h3><span lang="zh-Hant">安裝</span><span lang="en">Setup</span></h3>
+    <ol lang="zh-Hant">
+      <li>先裝 <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3</a>。Windows 安裝時記得勾「Add python.exe to PATH」；macOS 和 Linux 通常已經有了。</li>
+      <li>解壓縮 ZIP，在資料夾裡開終端機。</li>
+      <li>先試一次：Windows 輸入 <code>python wifiguard.py --web</code>，macOS / Linux 輸入 <code>python3 wifiguard.py --web</code>，瀏覽器會打開檢查頁。</li>
+      <li>要每次連網都自動檢查：Windows 輸入 <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code>，macOS / Linux 輸入 <code>sh install.sh</code>。</li>
     </ol>
-    <p class="hint">詳細說明（授權網路設定、移除方式等）請見 GitHub 上的 README。</p>
+    <ol lang="en">
+      <li>Install <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python 3</a>. On Windows, tick "Add python.exe to PATH"; macOS and Linux usually have it already.</li>
+      <li>Unzip the download and open a terminal in that folder.</li>
+      <li>Try it once: <code>python wifiguard.py --web</code> on Windows, <code>python3 wifiguard.py --web</code> on macOS / Linux. A check page opens in your browser.</li>
+      <li>To check on every connection: <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code> on Windows, <code>sh install.sh</code> on macOS / Linux.</li>
+    </ol>
+    <p class="hint"><span lang="zh-Hant">授權網路的設定、移除方式等細節，請看 GitHub 上的 README。</span><span lang="en">For authorized networks, uninstalling and other details, see the README on GitHub.</span></p>
   </section>
 
-  <footer>本頁不使用 Cookie、不追蹤、不收集任何資料。內容僅供資安教育用途。<br>
-    <a href="https://github.com/JonasChen0103/wifi-guard" target="_blank" rel="noopener">原始碼（MIT 授權）</a></footer>
-</main>
+  <footer>
+    <span><span lang="zh-Hant">不用 Cookie、不追蹤、不收集任何資料。僅供資安教育使用。</span><span lang="en">No cookies, no tracking, no data collected. For security education only.</span></span>
+    <a href="https://github.com/JonasChen0103/wifi-guard" target="_blank" rel="noopener"><span lang="zh-Hant">原始碼（MIT）</span><span lang="en">Source (MIT)</span></a>
+  </footer>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -282,43 +361,82 @@ function cleanAddr() {
   return PRIVATE.test(a) || HOSTS.includes(a) ? a : null;
 }
 
-const RESULTS = {
-  safe: ["OK", "看起來沒問題", "連上這個 WiFi 打不開管理頁面，這是安全的設定。（如果位址可能輸錯，請再確認一次。）"],
-  setup: ["HIGH", "危險：路由器從未設定", "它還停在首次設定畫面，第一個打開的人就能設定密碼、接管整台路由器。"],
-  open: ["HIGH", "危險：不需要密碼就能進入", "任何連上 WiFi 的人都能修改路由器設定。"],
-  works: ["HIGH", "危險：還在用出廠密碼", "出廠密碼網路上查得到，連上 WiFi 的人都能登入。請立刻修改。"],
-  mineOk: ["OK", "看起來沒問題", "出廠密碼已經無法登入。在自己家裡，管理頁面能從 WiFi 打開是正常的。"],
-  mineAsk: ["WARN", "還差一步", "請在第 4 步選擇登入結果。"],
-  others: ["WARN", "需要注意：管理頁面對所有連線者開放", "你無法（也不應該）確認密碼是否已改。在公共或教室網路，連線者本來就不該打得開管理頁面。"],
-};
+const LEVEL = { safe: "OK", setup: "HIGH", open: "HIGH", works: "HIGH", mineOk: "OK", mineAsk: "WARN", others: "WARN" };
+const I18N = {
+  "zh-Hant": {
+    title: "WifiGuard：路由器自我檢查",
+    results: {
+      safe: ["沒發現問題", "從這個 WiFi 打不開管理頁面，這樣是對的。（如果位址可能打錯，再確認一次。）"],
+      setup: ["危險：路由器從沒設定過", "它停在首次設定畫面，第一個打開的人就能設密碼、接管整台路由器。"],
+      open: ["危險：不用密碼就進得去", "連上這個 WiFi 的人都能改路由器設定。"],
+      works: ["危險：還在用出廠密碼", "出廠密碼網路上都查得到，連上 WiFi 的人都能登入。請馬上改掉。"],
+      mineOk: ["沒發現問題", "出廠密碼已經登不進去。自己家裡的管理頁面打得開是正常的。"],
+      mineAsk: ["還差一步", "在第 4 步選登入的結果。"],
+      others: ["要注意：設定頁對所有人開放", "你沒辦法、也不應該確認密碼有沒有改過。公共或教室網路，本來就不該讓連線的人打開管理頁面。"],
+    },
+    todo: {
+      mine: { HIGH: ["現在就登入，換成 12 字以上的密碼。", "順便更新韌體，關掉遠端管理和 WPS。", "家裡有客人時，讓他們連訪客網路。"],
+              OK: ["記得偶爾更新韌體。", "確認 WiFi 密碼也夠長、沒外流。"], WARN: [] },
+      others: { HIGH: ["不要按設定，也不要輸入任何密碼。", "盡快告訴管理者，訊息在下面。"],
+                WARN: ["不要試著登入。", "告訴管理者，請他確認密碼改過了、並開啟 AP 隔離。訊息在下面。"],
+                OK: ["不用做什麼，這個網路設得不錯。"] },
+    },
+    blankSsid: "（WiFi 名稱）", blankAddr: "（路由器位址）",
+    detail: { setup: "，而且路由器停在首次設定畫面，管理密碼從沒設過", open: "，而且不用密碼就能進入設定畫面",
+              basic: "，看起來是舊款機種，常常還在用出廠密碼" },
+    report: (ssid, addr, detail) => `您好，我連上「${ssid}」時發現，連線的人可以直接在瀏覽器打開路由器的管理頁面（http://${addr}/）${detail}。
 
-const TODO = {
-  mine: { HIGH: ["立刻登入並改成 12 字以上的強密碼。", "順便更新韌體、關閉遠端管理與 WPS。", "家裡有客人時，請他們連「訪客網路」。"],
-          OK: ["定期更新韌體。", "確認 WiFi 密碼也夠長、沒外流。"], WARN: [] },
-  others: { HIGH: ["不要按設定、不要輸入任何密碼。", "盡快通報管理者（範本在下方）。"],
-            WARN: ["不要嘗試登入。", "通報管理者，請他確認已改密碼並開啟 AP 隔離（範本在下方）。"],
-            OK: ["不用做任何事，這個網路設定得不錯。"] },
-};
-
-function reportText(kind) {
-  const ssid = $("ssid").value.trim() || "（WiFi 名稱）";
-  const addr = cleanAddr() || "（路由器位址）";
-  const detail = {
-    setup: "，而且路由器停在首次設定畫面，代表管理密碼從未設定",
-    open: "，而且不需要密碼就能直接進入設定畫面",
-    others: $("s-seen").querySelector("input[value=basic]:checked") ? "，該機種屬於舊款韌體，常見仍使用出廠密碼" : "",
-  }[kind] || "";
-  return `您好，我在連上「${ssid}」時發現，連線者可以直接在瀏覽器打開路由器管理頁面（http://${addr}/）${detail}。
-
-為了避免有人修改設定、把使用者導向假網站或竊聽流量，建議：
-1. 確認管理密碼已改成強密碼（不是出廠預設值）
-2. 開啟「AP 隔離 / 訪客網路」，讓連線者無法打開管理頁面
+為了避免有人改設定、把使用者導到假網站或偷看流量，建議：
+1. 確認管理密碼不是出廠預設值
+2. 開啟「AP 隔離」或訪客網路，讓連線的人打不開管理頁面
 3. 更新路由器韌體
 
-我只有打開頁面確認，沒有登入或修改任何設定。謝謝！`;
+我只有打開頁面確認，沒有登入或修改任何設定。謝謝！`,
+  },
+  en: {
+    title: "WifiGuard: router self-check",
+    results: {
+      safe: ["Nothing found", "The admin page doesn't load from this Wi-Fi, which is how it should be. (If you might have mistyped the address, check it again.)"],
+      setup: ["At risk: never set up", "It's sitting on the first-run setup screen. Whoever opens it first can set a password and take over the router."],
+      open: ["At risk: no password needed", "Anyone on this Wi-Fi can change the router's settings."],
+      works: ["At risk: factory password still works", "Factory passwords are published online, so anyone on the Wi-Fi can log in. Change it now."],
+      mineOk: ["Nothing found", "The factory password no longer works. At home it's normal for the admin page to load."],
+      mineAsk: ["One more step", "Pick how the login went in step 4."],
+      others: ["Worth a look: settings page open to everyone", "You can't (and shouldn't) check whether the password was changed. On a public or classroom network, users shouldn't be able to reach the admin page at all."],
+    },
+    todo: {
+      mine: { HIGH: ["Log in now and set a password of 12+ characters.", "While you're there, update the firmware and turn off remote management and WPS.", "Put guests on a guest network."],
+              OK: ["Update the firmware now and then.", "Make sure the Wi-Fi password is long and hasn't been passed around."], WARN: [] },
+      others: { HIGH: ["Don't click any settings or type any passwords.", "Tell the admin soon. There's a message below."],
+                WARN: ["Don't try to log in.", "Tell the admin and ask them to confirm the password was changed and to turn on AP isolation. There's a message below."],
+                OK: ["Nothing to do. This network is set up well."] },
+    },
+    blankSsid: "(Wi-Fi name)", blankAddr: "(router address)",
+    detail: { setup: ", and it's on the first-run setup screen, so no admin password was ever set",
+              open: ", and it opens the settings without asking for a password",
+              basic: ", and it looks like an older model that often still uses the factory password" },
+    report: (ssid, addr, detail) => `Hi, when I connected to "${ssid}" I noticed that anyone on the network can open the router's admin page in a browser (http://${addr}/)${detail}.
+
+To keep people from changing settings, sending users to fake sites or reading their traffic, I'd suggest:
+1. Make sure the admin password isn't the factory default
+2. Turn on client (AP) isolation or a guest network so users can't reach the admin page
+3. Update the router firmware
+
+I only opened the page to check. I didn't log in or change anything. Thanks!`,
+  },
+};
+let lang = "zh-Hant";
+
+function reportText(kind) {
+  const t = I18N[lang];
+  const ssid = $("ssid").value.trim() || t.blankSsid;
+  const addr = cleanAddr() || t.blankAddr;
+  const detail = kind === "others" ? (val("seen") === "basic" ? t.detail.basic : "") : t.detail[kind] || "";
+  return t.report(ssid, addr, detail);
 }
 
 function update() {
+  const t = I18N[lang];
   const owner = val("owner"), seen = val("seen"), tried = val("tried");
   const addr = cleanAddr(), typed = $("addr").value.trim() !== "";
   if (addr) $("open").href = `http://${addr}/`; else $("open").removeAttribute("href");
@@ -339,25 +457,38 @@ function update() {
 
   $("s-result").hidden = !kind;
   if (!kind) return;
-  const [level, title, desc] = RESULTS[kind];
+  const level = LEVEL[kind], [title, desc] = t.results[kind];
   $("verdict").className = "v-" + level;
   $("verdict").querySelector("b").textContent = title;
   $("verdict").querySelector("span").textContent = desc;
-  $("todo").replaceChildren(...TODO[owner][level].map(t => Object.assign(document.createElement("li"), { textContent: t })));
+  $("todo").replaceChildren(...t.todo[owner][level].map(x => Object.assign(document.createElement("li"), { textContent: x })));
 
   const showReport = owner === "others" && level !== "OK";
   $("report").hidden = !showReport;
   if (showReport) $("report-text").value = reportText(kind);
 }
 
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l;
+  document.title = I18N[l].title;
+  document.querySelectorAll("[data-ph-en]").forEach(el => (el.placeholder = l === "en" ? el.dataset.phEn : el.dataset.phZh));
+  try { localStorage.setItem("lang", l); } catch {}
+  update();
+}
+
 document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
 document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { $("addr").value = b.dataset.addr; update(); }));
+$("lang").addEventListener("click", () => setLang(lang === "en" ? "zh-Hant" : "en"));
 $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("report-text").value); } catch { $("report-text").select(); document.execCommand("copy"); }
   $("copied").hidden = false;
   setTimeout(() => ($("copied").hidden = true), 2000);
 });
-update();
+
+let saved = { zh: "zh-Hant", en: "en" }[new URLSearchParams(location.search).get("lang")] || null;  // ?lang=en for sharing
+try { saved = saved || localStorage.getItem("lang"); } catch {}
+setLang(saved === "en" ? "en" : saved === "zh-Hant" ? "zh-Hant" : /^zh/i.test(navigator.language) ? "zh-Hant" : "en");
 </script>
 </body>
 </html>
