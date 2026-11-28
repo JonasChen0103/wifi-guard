@@ -1,0 +1,2 @@
+# SSIDs you own or are explicitly authorized to test (one per line).
+# Only these get a default-password login attempt; all other networks are checked passively.

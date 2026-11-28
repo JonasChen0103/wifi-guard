@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi 安全檢查</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2430; --muted: #5d6675; --line: #e3e6eb;
+    --accent: #2563eb; --high: #c62828; --high-bg: #fdecea; --warn: #b45309; --warn-bg: #fff4e0;
+    --ok: #15803d; --ok-bg: #e7f6ec; --info: #5d6675;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151a; --card: #1b2028; --text: #e6e9ee; --muted: #9aa3b2; --line: #2b323d;
+      --accent: #60a5fa; --high: #f87171; --high-bg: #3a1d1d; --warn: #fbbf24; --warn-bg: #3a2e15;
+      --ok: #4ade80; --ok-bg: #16301f; --info: #9aa3b2;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.6 system-ui, "Microsoft JhengHei", "PingFang TC", sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  button { width: 100%; padding: 16px; font: inherit; font-size: 1.15rem; font-weight: 600; color: #fff;
+           background: var(--accent); border: 0; border-radius: 12px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  #result[hidden] { display: none; }
+  .verdict { border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .verdict b { display: block; font-size: 1.4rem; }
+  .v-HIGH { background: var(--high-bg); color: var(--high); }
+  .v-WARN { background: var(--warn-bg); color: var(--warn); }
+  .v-OK { background: var(--ok-bg); color: var(--ok); }
+  .meta { color: var(--muted); font-size: .92rem; margin: 0 0 12px; word-break: break-all; }
+  ul.findings { list-style: none; padding: 0; margin: 0; }
+  ul.findings li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .tag { flex: none; font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; height: fit-content; margin-top: 3px; }
+  .t-HIGH { background: var(--high-bg); color: var(--high); }
+  .t-WARN { background: var(--warn-bg); color: var(--warn); }
+  .t-INFO { background: var(--line); color: var(--info); }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  ol { margin: 0; padding-left: 1.3em; }
+  ol li { margin: 4px 0; }
+  .note { color: var(--muted); font-size: .88rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>WiFi 安全檢查</h1>
+  <p class="sub">連上一個 WiFi 後，檢查它的路由器有沒有被安全地設定。</p>
+
+  <div class="card">
+    <button id="scan">檢查目前連線的 WiFi</button>
+  </div>
+
+  <section id="result" class="card" hidden aria-live="polite">
+    <div id="verdict" class="verdict"><b></b><span></span></div>
+    <p id="meta" class="meta"></p>
+    <ul id="findings" class="findings"></ul>
+  </section>
+
+  <section class="card">
+    <h2>為什麼要檢查？</h2>
+    <p>很多路由器出廠時密碼是 <code>admin</code>，裝好之後沒人改。只要連上同一個 WiFi，任何人都能打開
+       <code>192.168.1.1</code> 之類的設定頁面，改掉 WiFi 密碼、把大家導到假網站，或偷看流量。</p>
+    <h2>發現問題怎麼辦？</h2>
+    <ol>
+      <li>不要自己登入別人的路由器，<b>直接通知網路管理者</b>（老師、店家、網管）。</li>
+      <li>如果是自己家的：登入後修改管理密碼，並更新韌體。</li>
+      <li>公共或教室網路：開啟「訪客網路 / AP 隔離」，讓連線者打不開管理頁面。</li>
+    </ol>
+  </section>
+
+  <p class="note">在未授權的網路上，這個工具只會「看」管理頁面，不會嘗試任何密碼。
+     只有你列在 allowlist.txt 裡的網路（自己的或已取得授權的），才會測試出廠密碼能否登入。</p>
+</main>
+<script>
+const VERDICT = {
+  HIGH: ["危險", "這個網路的路由器很可能可以被任何人接管，請盡快通知管理者。"],
+  WARN: ["需要注意", "連上這個 WiFi 就能打開路由器設定頁面。在家裡這很常見；在公共或教室網路，應該設定成連線者打不開。"],
+  OK:   ["看起來沒問題", "沒有發現明顯的設定問題。"],
+};
+const TAG = { HIGH: "危險", WARN: "注意", INFO: "資訊" };
+const btn = document.getElementById("scan");
+
+btn.addEventListener("click", async () => {
+  btn.disabled = true;
+  btn.textContent = "檢查中…（約 5 秒）";
+  try {
+    const r = await (await fetch("/scan")).json();
+    render(r);
+  } catch (e) {
+    render({ ssid: null, findings: [["HIGH", "檢查失敗：" + e.message]] });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "重新檢查";
+  }
+});
+
+function render(r) {
+  const sevs = r.findings.map(f => f[0]);
+  const level = sevs.includes("HIGH") ? "HIGH" : sevs.includes("WARN") ? "WARN" : "OK";
+  const v = document.getElementById("verdict");
+  v.className = "verdict v-" + level;
+  v.querySelector("b").textContent = VERDICT[level][0];
+  v.querySelector("span").textContent = VERDICT[level][1];
+
+  document.getElementById("meta").textContent = r.ssid
+    ? `WiFi：${r.ssid}　路由器位址：${r.gw || "—"}　${r.allowlisted ? "（已授權：有測試出廠密碼）" : "（未授權：只做被動檢查）"}`
+    : "";
+
+  const ul = document.getElementById("findings");
+  ul.replaceChildren(...r.findings.map(([sev, msg]) => {
+    const li = document.createElement("li");
+    const tag = document.createElement("span");
+    tag.className = "tag t-" + sev;
+    tag.textContent = TAG[sev];
+    const text = document.createElement("span");
+    text.textContent = msg;  // SSID / router title are untrusted: textContent only
+    li.append(tag, text);
+    return li;
+  }));
+  document.getElementById("result").hidden = false;
+}
+</script>
+</body>
+</html>
