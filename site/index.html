@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi 路由器自我檢查</title>
+<meta name="description" content="五分鐘檢查你連的 WiFi 路由器是否還在用出廠密碼：找到路由器位址、看看設定頁面、得到白話結論與處理方式。">
+<meta property="og:title" content="你連的 WiFi 安全嗎？路由器自我檢查">
+<meta property="og:description" content="很多路由器裝好後沒改出廠密碼，連上 WiFi 的人都能接管。五分鐘自己檢查。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2430; --muted: #5d6675; --line: #e3e6eb;
+    --accent: #2563eb; --accent-bg: #e8f0fe; --high: #c62828; --high-bg: #fdecea;
+    --warn: #b45309; --warn-bg: #fff4e0; --ok: #15803d; --ok-bg: #e7f6ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151a; --card: #1b2028; --text: #e6e9ee; --muted: #9aa3b2; --line: #2b323d;
+      --accent: #60a5fa; --accent-bg: #1c2a40; --high: #f87171; --high-bg: #3a1d1d;
+      --warn: #fbbf24; --warn-bg: #3a2e15; --ok: #4ade80; --ok-bg: #16301f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.7 system-ui, "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 56px; }
+  h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.3; margin: 0 0 8px; }
+  h2 { font-size: 1.3rem; margin: 0 0 12px; }
+  h3 { font-size: 1.05rem; margin: 16px 0 6px; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 1.08rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 20px; margin: 0 0 18px; }
+  .story { border-left: 4px solid var(--accent); background: var(--accent-bg); border-radius: 10px; padding: 14px 16px; margin: 18px 0 0; }
+  code { background: var(--line); padding: 1px 6px; border-radius: 6px; font-size: .92em; word-break: break-all; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; }
+  nav.toc a { color: var(--accent); text-decoration: none; border: 1px solid var(--line); background: var(--card);
+              padding: 4px 12px; border-radius: 99px; font-size: .92rem; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .step { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+  .step:first-of-type { border-top: 0; padding-top: 0; margin-top: 0; }
+  .step[hidden] { display: none; }
+  .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+         background: var(--accent); color: #fff; font-size: .85rem; font-weight: 700; margin-right: 6px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
+  label.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 6px 0;
+              border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  label.opt:has(input:checked) { border-color: var(--accent); background: var(--accent-bg); }
+  label.opt input { margin-top: 6px; accent-color: var(--accent); }
+  label.opt small { display: block; color: var(--muted); }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  input[type=text] { flex: 1 1 200px; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
+                     border-radius: 10px; background: var(--bg); color: var(--text); }
+  .btn { display: inline-block; font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 10px; border: 0;
+         background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; }
+  .btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+  .hint { color: var(--muted); font-size: .9rem; }
+  .err { color: var(--high); font-size: .9rem; }
+
+  #verdict { border-radius: 12px; padding: 18px 20px; }
+  #verdict b { display: block; font-size: 1.35rem; margin-bottom: 4px; }
+  .v-HIGH { background: var(--high-bg); color: var(--high); }
+  .v-WARN { background: var(--warn-bg); color: var(--warn); }
+  .v-OK { background: var(--ok-bg); color: var(--ok); }
+  #todo { margin: 14px 0 0; padding-left: 1.3em; }
+  textarea { width: 100%; min-height: 170px; font: inherit; font-size: .95rem; padding: 10px 12px; border: 1px solid var(--line);
+             border-radius: 10px; background: var(--bg); color: var(--text); resize: vertical; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  ul, ol { padding-left: 1.3em; margin: 0 0 12px; }
+  li { margin: 4px 0; }
+  .law { border: 1px solid var(--warn); background: var(--warn-bg); }
+  .law h2 { color: var(--warn); }
+  footer { color: var(--muted); font-size: .88rem; text-align: center; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>你連的 WiFi 安全嗎？</h1>
+    <p class="lead">很多路由器裝好之後，從來沒人改過出廠密碼。只要連上同一個 WiFi，任何人都能打開它的設定頁面。花五分鐘，自己檢查看看。</p>
+    <div class="story">
+      <b>真實案例：</b>我在課堂上連上老師提供的 WiFi，在瀏覽器打開 <code>192.168.1.1</code>，發現路由器還在用出廠密碼，可以直接登入修改設定。我沒有改任何東西，馬上通報了老師。這種狀況比你想的還常見。
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="目錄">
+    <a href="#why">為什麼危險</a>
+    <a href="#check">開始自我檢查</a>
+    <a href="#defaults">常見出廠密碼</a>
+    <a href="#fix">怎麼修好</a>
+    <a href="#law">法律提醒</a>
+  </nav>
+
+  <section id="why" class="card">
+    <h2>路由器被接管，會發生什麼事？</h2>
+    <p>路由器是所有連線的「大門」。拿到它的管理權限的人可以：</p>
+    <ul>
+      <li><b>把你導到假網站</b>：修改 DNS，你輸入正確的網址，卻打開長得一模一樣的釣魚網站。</li>
+      <li><b>偷看、竄改流量</b>：沒有加密的連線內容都可能被看到。</li>
+      <li><b>改掉 WiFi 密碼</b>，讓所有人都連不上。</li>
+      <li><b>開後門</b>：打開遠端管理，之後從網路上任何地方都能進來。</li>
+    </ul>
+    <p class="hint">重點不是「有沒有人會這樣做」，而是「門有沒有鎖」。</p>
+  </section>
+
+  <section id="check" class="card" aria-labelledby="check-h">
+    <h2 id="check-h">開始自我檢查</h2>
+    <p class="hint">全部在你的瀏覽器裡完成，這個網站不會收集或傳送任何資料。</p>
+
+    <div class="step">
+      <fieldset>
+        <legend><span class="num">1</span>這是誰的 WiFi？</legend>
+        <label class="opt"><input type="radio" name="owner" value="mine"><span>我自己的（家裡、自己架的）</span></label>
+        <label class="opt"><input type="radio" name="owner" value="others"><span>別人的<small>學校、公司、咖啡店、飯店、朋友家……</small></span></label>
+      </fieldset>
+    </div>
+
+    <div class="step" id="s-addr" hidden>
+      <p><b><span class="num">2</span>找到路由器的位址</b></p>
+      <p>路由器位址也叫「預設閘道」或「路由器」，通常長得像 <code>192.168.0.1</code> 或 <code>192.168.1.1</code>。依你的裝置查詢：</p>
+      <details><summary>Windows</summary>
+        <ol><li>按 <code>Win + R</code>，輸入 <code>cmd</code> 按 Enter。</li>
+            <li>輸入 <code>ipconfig</code> 按 Enter。</li>
+            <li>在「Wireless LAN adapter Wi-Fi」底下找「預設閘道」（Default Gateway）。</li></ol></details>
+      <details><summary>macOS</summary>
+        <ol><li>系統設定 → Wi-Fi → 目前網路旁的「詳細資訊」。</li>
+            <li>點「TCP/IP」，看「路由器」那一欄。</li></ol></details>
+      <details><summary>iPhone / iPad</summary>
+        <ol><li>設定 → Wi-Fi → 點目前網路旁的 ⓘ。</li>
+            <li>往下找「路由器」。</li></ol></details>
+      <details><summary>Android</summary>
+        <ol><li>設定 → 網路和網際網路 → Wi-Fi → 點目前的網路。</li>
+            <li>展開「詳細資料」或「進階」，找「閘道」或「路由器」。（各廠牌名稱略有不同）</li></ol></details>
+      <div class="row">
+        <input type="text" id="addr" placeholder="例如 192.168.1.1" inputmode="url" autocomplete="off" aria-label="路由器位址">
+        <a class="btn" id="open" target="_blank" rel="noopener noreferrer" aria-disabled="true">在新分頁打開</a>
+      </div>
+      <p class="err" id="addr-err" hidden>這看起來不是內網位址。路由器位址通常是 192.168.x.x、10.x.x.x 或 172.16–31.x.x。</p>
+      <div class="row">
+        <input type="text" id="ssid" placeholder="WiFi 名稱（選填，用於通報範本）" autocomplete="off" aria-label="WiFi 名稱">
+      </div>
+    </div>
+
+    <div class="step" id="s-seen" hidden>
+      <fieldset>
+        <legend><span class="num">3</span>打開後，你看到什麼？</legend>
+        <label class="opt"><input type="radio" name="seen" value="none"><span>打不開、一直轉圈、或顯示「無法連上這個網站」</span></label>
+        <label class="opt"><input type="radio" name="seen" value="setup"><span>要我「建立密碼」、「設定管理員密碼」或「快速設定」<small>還沒輸入任何密碼就出現設定精靈</small></span></label>
+        <label class="opt"><input type="radio" name="seen" value="open"><span>直接進到設定畫面，完全沒有要密碼</span></label>
+        <label class="opt"><input type="radio" name="seen" value="login"><span>網頁上有登入畫面，要輸入密碼</span></label>
+        <label class="opt"><input type="radio" name="seen" value="basic"><span>瀏覽器跳出一個小視窗，要輸入「使用者名稱」和「密碼」<small>這通常是比較舊的機種</small></span></label>
+      </fieldset>
+      <p class="hint" id="others-warn" hidden>⚠️ 這是別人的網路：<b>看就好，請不要按任何設定、也不要嘗試輸入密碼。</b></p>
+    </div>
+
+    <div class="step" id="s-try" hidden>
+      <fieldset>
+        <legend><span class="num">4</span>用出廠密碼登入看看（只限你自己的路由器）</legend>
+        <p class="hint">出廠密碼通常印在路由器底部的貼紙上，或參考下方<a href="#defaults">常見出廠密碼</a>。注意：貼紙上的「WiFi 密碼」通常不是「管理密碼」。</p>
+        <label class="opt"><input type="radio" name="tried" value="works"><span>出廠密碼登入成功了</span></label>
+        <label class="opt"><input type="radio" name="tried" value="fails"><span>出廠密碼登不進去</span></label>
+      </fieldset>
+    </div>
+
+    <div class="step" id="s-result" hidden aria-live="polite">
+      <p><b><span class="num">✓</span>檢查結果</b></p>
+      <div id="verdict"><b></b><span></span></div>
+      <ol id="todo"></ol>
+      <div id="report" hidden>
+        <h3>通報範本（可直接修改後複製傳給管理者）</h3>
+        <textarea id="report-text" aria-label="通報範本"></textarea>
+        <div class="row"><button class="btn" id="copy" type="button">複製</button><span class="hint" id="copied" hidden>已複製</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="defaults" class="card">
+    <h2>常見品牌出廠管理密碼</h2>
+    <p>以下是常見的出廠預設值，實際依機型與韌體版本而異。<b>許多新機型出廠沒有預設密碼，第一次打開時會要求你自己建立</b>——如果你看到這個畫面，代表還沒人設定過。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>品牌</th><th>常見位址</th><th>出廠帳號 / 密碼</th></tr></thead>
+        <tbody>
+          <tr><td>TP-Link</td><td><code>192.168.0.1</code>、<code>192.168.1.1</code>、<code>tplinkwifi.net</code></td><td>舊機種 admin / admin；新機種首次需自行建立</td></tr>
+          <tr><td>ASUS</td><td><code>192.168.50.1</code>、<code>router.asus.com</code></td><td>舊機種 admin / admin；新機種首次需自行建立</td></tr>
+          <tr><td>D-Link</td><td><code>192.168.0.1</code></td><td>admin / （空白）</td></tr>
+          <tr><td>Netgear</td><td><code>192.168.1.1</code>、<code>routerlogin.net</code></td><td>admin / password</td></tr>
+          <tr><td>ZyXEL</td><td><code>192.168.1.1</code></td><td>admin / 1234（或貼紙上的密碼）</td></tr>
+          <tr><td>Tenda</td><td><code>192.168.0.1</code>、<code>tendawifi.com</code></td><td>admin / admin 或空白</td></tr>
+          <tr><td>小米</td><td><code>192.168.31.1</code>、<code>miwifi.com</code></td><td>首次需自行建立</td></tr>
+          <tr><td>中華電信數據機</td><td><code>192.168.1.1</code></td><td>依機型不同，通常印在機身貼紙</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="fix" class="card">
+    <h2>怎麼修好？</h2>
+    <h3>如果是你自己的路由器</h3>
+    <ol>
+      <li><b>改掉管理密碼</b>：用 12 字以上、別處沒用過的密碼。這和 WiFi 密碼是兩件事，兩個都要設。</li>
+      <li><b>更新韌體</b>：設定頁面通常有「韌體升級」或「系統工具」。</li>
+      <li><b>關閉「遠端管理」</b>：除非你真的需要從外面管理。</li>
+      <li><b>關閉 WPS</b>：按鈕配對方便，但有已知弱點。</li>
+      <li><b>給客人用「訪客網路」</b>：客人連得上網，但碰不到你的路由器和家裡的裝置。</li>
+    </ol>
+    <h3>如果是學校、公司、店家的網路</h3>
+    <ol>
+      <li><b>不要自己登入或修改</b>，即使你知道密碼。</li>
+      <li>用上面的<b>通報範本</b>告訴管理者（老師、網管、店長）。</li>
+      <li>建議管理者：改強密碼、開啟「AP 隔離 / 訪客網路」，讓連線者打不開管理頁面。</li>
+    </ol>
+  </section>
+
+  <section id="law" class="card law">
+    <h2>⚠️ 法律提醒</h2>
+    <p>在台灣，未經授權輸入他人的帳號密碼登入電腦或相關設備，可能觸犯<b>《刑法》第 358 條</b>，即使出於好意也一樣。</p>
+    <ul>
+      <li>對<b>別人的</b>網路：只「打開頁面看看」，不要嘗試任何密碼、不要按設定。</li>
+      <li>發現問題：<b>通報管理者</b>，而不是自己動手修。</li>
+      <li>只在<b>你自己的</b>，或已取得<b>明確授權</b>的網路上測試密碼。</li>
+    </ul>
+  </section>
+
+  <footer>本頁不使用 Cookie、不追蹤、不收集任何資料。內容僅供資安教育用途。</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const val = name => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
+const PRIVATE = /^(10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})$/;
+const HOSTS = ["tplinkwifi.net", "tplinklogin.net", "router.asus.com", "routerlogin.net", "tendawifi.com", "miwifi.com"];
+
+// only link to private addresses / known router hostnames, so the page can't be abused as a redirector
+function cleanAddr() {
+  const a = $("addr").value.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase();
+  return PRIVATE.test(a) || HOSTS.includes(a) ? a : null;
+}
+
+const RESULTS = {
+  safe: ["OK", "看起來沒問題", "連上這個 WiFi 打不開管理頁面，這是安全的設定。（如果位址可能輸錯，請再確認一次。）"],
+  setup: ["HIGH", "危險：路由器從未設定", "它還停在首次設定畫面，第一個打開的人就能設定密碼、接管整台路由器。"],
+  open: ["HIGH", "危險：不需要密碼就能進入", "任何連上 WiFi 的人都能修改路由器設定。"],
+  works: ["HIGH", "危險：還在用出廠密碼", "出廠密碼網路上查得到，連上 WiFi 的人都能登入。請立刻修改。"],
+  mineOk: ["OK", "看起來沒問題", "出廠密碼已經無法登入。在自己家裡，管理頁面能從 WiFi 打開是正常的。"],
+  mineAsk: ["WARN", "還差一步", "請在第 4 步選擇登入結果。"],
+  others: ["WARN", "需要注意：管理頁面對所有連線者開放", "你無法（也不應該）確認密碼是否已改。在公共或教室網路，連線者本來就不該打得開管理頁面。"],
+};
+
+const TODO = {
+  mine: { HIGH: ["立刻登入並改成 12 字以上的強密碼。", "順便更新韌體、關閉遠端管理與 WPS。", "家裡有客人時，請他們連「訪客網路」。"],
+          OK: ["定期更新韌體。", "確認 WiFi 密碼也夠長、沒外流。"], WARN: [] },
+  others: { HIGH: ["不要按設定、不要輸入任何密碼。", "盡快通報管理者（範本在下方）。"],
+            WARN: ["不要嘗試登入。", "通報管理者，請他確認已改密碼並開啟 AP 隔離（範本在下方）。"],
+            OK: ["不用做任何事，這個網路設定得不錯。"] },
+};
+
+function reportText(kind) {
+  const ssid = $("ssid").value.trim() || "（WiFi 名稱）";
+  const addr = cleanAddr() || "（路由器位址）";
+  const detail = {
+    setup: "，而且路由器停在首次設定畫面，代表管理密碼從未設定",
+    open: "，而且不需要密碼就能直接進入設定畫面",
+    others: $("s-seen").querySelector("input[value=basic]:checked") ? "，該機種屬於舊款韌體，常見仍使用出廠密碼" : "",
+  }[kind] || "";
+  return `您好，我在連上「${ssid}」時發現，連線者可以直接在瀏覽器打開路由器管理頁面（http://${addr}/）${detail}。
+
+為了避免有人修改設定、把使用者導向假網站或竊聽流量，建議：
+1. 確認管理密碼已改成強密碼（不是出廠預設值）
+2. 開啟「AP 隔離 / 訪客網路」，讓連線者無法打開管理頁面
+3. 更新路由器韌體
+
+我只有打開頁面確認，沒有登入或修改任何設定。謝謝！`;
+}
+
+function update() {
+  const owner = val("owner"), seen = val("seen"), tried = val("tried");
+  const addr = cleanAddr(), typed = $("addr").value.trim() !== "";
+  if (addr) $("open").href = `http://${addr}/`; else $("open").removeAttribute("href");
+  $("open").setAttribute("aria-disabled", addr ? "false" : "true");
+  $("addr-err").hidden = !typed || !!addr;
+
+  $("s-addr").hidden = !owner;
+  $("s-seen").hidden = !owner;
+  $("others-warn").hidden = owner !== "others";
+  const needTry = owner === "mine" && (seen === "login" || seen === "basic");
+  $("s-try").hidden = !needTry;
+
+  let kind = null;
+  if (seen === "none") kind = "safe";
+  else if (seen === "setup" || seen === "open") kind = seen;
+  else if (seen && owner === "others") kind = "others";
+  else if (needTry) kind = tried === "works" ? "works" : tried === "fails" ? "mineOk" : "mineAsk";
+
+  $("s-result").hidden = !kind;
+  if (!kind) return;
+  const [level, title, desc] = RESULTS[kind];
+  $("verdict").className = "v-" + level;
+  $("verdict").querySelector("b").textContent = title;
+  $("verdict").querySelector("span").textContent = desc;
+  $("todo").replaceChildren(...TODO[owner][level].map(t => Object.assign(document.createElement("li"), { textContent: t })));
+
+  const showReport = owner === "others" && level !== "OK";
+  $("report").hidden = !showReport;
+  if (showReport) $("report-text").value = reportText(kind);
+}
+
+document.querySelectorAll("input").forEach(el => el.addEventListener("input", update));
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("report-text").value); } catch { $("report-text").select(); document.execCommand("copy"); }
+  $("copied").hidden = false;
+  setTimeout(() => ($("copied").hidden = true), 2000);
+});
+update();
+</script>
+</body>
+</html>
