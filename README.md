@@ -155,6 +155,10 @@ Get-Content wifiguard.log -Tail 20
 | `allowlist.txt` | 授權測試的 SSID 清單 |
 | `test_wifiguard.py` | 自我測試 |
 
+### 授權
+
+[MIT License](LICENSE)
+
 ---
 
 ## English
@@ -309,3 +313,7 @@ Get-Content wifiguard.log -Tail 20
 | `install.ps1` | Install / uninstall the scheduled task |
 | `allowlist.txt` | SSIDs authorized for active testing |
 | `test_wifiguard.py` | Self-test |
+
+### License
+
+[MIT License](LICENSE)
