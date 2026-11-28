@@ -34,8 +34,49 @@ with mock.patch.object(w, "fetch") as fake:
     r = w.active_check("http://gw/", {"www-authenticate": 'Basic realm="TP-LINK"'}, "")
     assert r[0][0] == "HIGH" and "admin/admin" in r[0][1], r
 
+# netsh parsing: localized labels, first connected interface, location-permission notice
+ZH = """系統上有 2 個介面:
+
+    名稱                   : 乙太網路 2
+    狀態                   : 已中斷連線
+
+    名稱                   : Wi-Fi
+    GUID                   : d4783a3a
+    狀態                   : 已連線
+    SSID                   : 教室 AP: 3F
+    BSSID                  : 3a:17:aa:c3:e3:60
+"""
+assert w.parse_netsh(ZH) == ("Wi-Fi", "教室 AP: 3F"), w.parse_netsh(ZH)
+assert w.decode_line("    SSID : 教室’s AP".encode()) == "    SSID : 教室’s AP"
+assert w.decode_line(b"\xa6W\xba\xd9 : Wi-Fi")  # cp950 label: falls back to OEM, never raises
+assert w.parse_netsh("Network shell commands need location permission ... ms-settings:privacy-location") == (None, None)
+
+# page text can't inject new log lines
+assert w.identify({}, "<title>evil\n2026 ssid='x' [HIGH] fake</title>")[2] == "evil 2026 ssid='x' [HIGH] fake"
+
+# fetch: follows same-host redirects only, never replays credentials
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+class R(BaseHTTPRequestHandler):
+    def do_GET(self):
+        p = self.server.server_address[1]
+        if self.path in ("/same", "/cross"):
+            host = "127.0.0.1" if self.path == "/same" else "localhost"
+            self.send_response(302); self.send_header("Location", f"http://{host}:{p}/end")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Length", "0"); self.end_headers()
+    def log_message(self, *a): pass
+import threading
+rs = ThreadingHTTPServer(("127.0.0.1", 0), R)
+threading.Thread(target=rs.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{rs.server_address[1]}"
+assert w.fetch(base + "/same")[0] == 200
+assert w.fetch(base + "/cross")[0] == 302
+assert w.fetch(base + "/same", auth=("admin", "admin"))[0] == 302
+rs.shutdown()
+
 # web UI: serves the page, rejects foreign Host headers (DNS rebinding)
-import threading, urllib.error, urllib.request
+import urllib.error, urllib.request
 srv = w.make_server(0)
 port = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -45,6 +86,12 @@ try:
     assert False, "foreign Host accepted"
 except urllib.error.HTTPError as e:
     assert e.code == 403
+try:
+    urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/scan", headers={"Sec-Fetch-Site": "cross-site"}))
+    assert False, "cross-site request accepted"
+except urllib.error.HTTPError as e:
+    assert e.code == 403
+assert "frame-ancestors 'none'" in urllib.request.urlopen(f"http://127.0.0.1:{port}/").headers["Content-Security-Policy"]
 srv.shutdown()
 
 print("ok")
