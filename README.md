@@ -1,5 +1,7 @@
 # WifiGuard
 
+[![test](https://github.com/JonasChen0103/wifi-guard/actions/workflows/test.yml/badge.svg)](https://github.com/JonasChen0103/wifi-guard/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4) ![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3776ab)
+
 [中文](#中文) | [English](#english)
 
 ---
@@ -17,12 +19,12 @@
 - **連線自動檢查**：透過 Windows 工作排程器，在每次連上網路時自動執行，發現問題會跳出通知。
 - **被動檢查（所有網路）**：只讀取管理頁面，**絕不送出任何密碼**。
   - 管理頁面是否能從 WiFi 直接打開
-  - 辨識路由器廠牌（TP-Link、ASUS、D-Link、Netgear、Xiaomi、Tenda、ZyXEL）
+  - 辨識路由器廠牌（TP-Link、ASUS、D-Link、Netgear、Xiaomi、Tenda、ZyXEL、Linksys、TOTOLINK、Mercusys、Huawei）
   - 是否停在「首次設定 / 建立密碼」畫面（代表路由器從未設定）
   - 舊款 Basic 認證韌體：列出該廠牌的出廠密碼，提醒管理者確認已修改
   - 是否只有 HTTP（登入密碼會以明文傳送）
 - **主動檢查（僅限授權網路）**：只有列在 `allowlist.txt` 的 WiFi，才會實際測試出廠密碼能否登入。
-- **Demo 網頁**：給一般使用者看的檢查介面，一鍵檢查、白話說明結果。
+- **Demo 網頁**：給一般使用者看的檢查介面，一鍵檢查、白話說明結果，並產生可直接傳給管理者的通報範本。
 - **教學網站**：不需安裝，引導任何人自我檢查並產生通報範本，可部署到 Cloudflare Pages。
 - **只用 Python 標準函式庫**，不需要安裝任何套件。
 
@@ -70,13 +72,14 @@ python wifiguard.py
 python wifiguard.py --web
 ```
 
-瀏覽器會自動打開 `http://127.0.0.1:8765/`。按下「檢查目前連線的 WiFi」，約 5 秒後顯示：
+瀏覽器會自動打開 `http://127.0.0.1:8765/`。按下「檢查目前連線的 WiFi」，約 3–5 秒後顯示：
 
 - 紅色「危險」／橘色「需要注意」／綠色「看起來沒問題」的總結
 - 每一項發現的白話說明
 - 「為什麼要檢查」與「發現問題怎麼辦」的說明
+- 有問題時，產生可一鍵複製的通報範本
 
-在終端機按 `Ctrl+C` 結束。網頁伺服器只監聽本機 `127.0.0.1`，其他裝置無法連入。
+在終端機按 `Ctrl+C` 結束。網頁伺服器只監聽本機 `127.0.0.1`，其他裝置無法連入；若 8765 埠被占用，會自動改用其他埠。
 
 > 為什麼不是公開網站？瀏覽器會阻擋公開網站存取 `192.168.x.x` 等內網位址，所以檢查必須由本機的 Python 執行，網頁只負責顯示結果。
 
@@ -158,6 +161,19 @@ Get-Content wifiguard.log -Tail 20
 - 首次設定畫面以關鍵字比對判斷，可能有誤判或漏判。
 - 目前只支援 Windows。
 
+### 疑難排解
+
+- **一直顯示「目前沒有連上 WiFi」或「需要定位權限」**：Windows 11 24H2 起，讀取 WiFi 名稱需要定位權限。到「設定 → 隱私權與安全性 → 位置」開啟「定位服務」與「讓桌面應用程式存取您的位置」。
+- **排程沒有跑**：執行 `schtasks /run /tn WifiGuard` 後查看 `wifiguard.log`；搬移資料夾後要重新執行 `.\install.ps1`。
+- **看不到通知**：確認 Windows 的「通知」與「專注模式」設定沒有擋掉 PowerShell 的通知。
+
+### 資安設計
+
+- 未授權網路只讀取頁面，不送出任何密碼；出廠密碼只會送給閘道本身（帶密碼的請求不跟隨重新導向，也不經過系統 Proxy）。
+- 路由器回傳的內容一律視為不可信：網頁只用 `textContent` 顯示，通知透過環境變數傳遞，寫入紀錄前會移除換行。
+- Demo 伺服器只監聽 `127.0.0.1`，拒絕外部 `Host`（DNS rebinding）與跨站請求，並設定 CSP。
+- 發現本工具的漏洞請見 [SECURITY.md](SECURITY.md)，使用私下回報。
+
 ### 專案結構
 
 | 檔案 | 說明 |
@@ -165,9 +181,11 @@ Get-Content wifiguard.log -Tail 20
 | `wifiguard.py` | 主程式（檢查邏輯、通知、Demo 網頁伺服器） |
 | `web.html` | Demo 網頁 |
 | `site/index.html` | 教學網站（Cloudflare Pages） |
+| `site/_headers` | 教學網站的安全標頭（CSP 等） |
 | `install.ps1` | 安裝／移除排程工作 |
 | `allowlist.txt` | 授權測試的 SSID 清單 |
-| `test_wifiguard.py` | 自我測試 |
+| `test_wifiguard.py` | 自我測試（GitHub Actions 每次 push 自動執行） |
+| `SECURITY.md` | 漏洞回報方式 |
 
 ### 授權
 
@@ -188,12 +206,12 @@ In class, I connected to a TP-Link AP provided by my teacher and found that `htt
 - **Check on connect**: runs automatically via Windows Task Scheduler every time you join a network, and shows a notification when something is wrong.
 - **Passive checks (every network)**: only reads the admin page, **never submits a password**.
   - Whether the admin page is reachable from Wi-Fi clients
-  - Router brand detection (TP-Link, ASUS, D-Link, Netgear, Xiaomi, Tenda, ZyXEL)
+  - Router brand detection (TP-Link, ASUS, D-Link, Netgear, Xiaomi, Tenda, ZyXEL, Linksys, TOTOLINK, Mercusys, Huawei)
   - Whether the router is sitting on a first-run / "create password" screen (never configured)
   - Legacy Basic-auth firmware: shows the brand's factory credentials so the admin can confirm they were changed
   - HTTP only (login password sent in plain text)
 - **Active check (authorized networks only)**: actually tries the factory credentials only for SSIDs listed in `allowlist.txt`.
-- **Demo web page**: a friendly UI for non-technical users — one click, plain-language results.
+- **Demo web page**: a friendly UI for non-technical users — one click, plain-language results, plus a ready-to-send report for the network admin.
 - **Tutorial website**: no install; guides anyone through a self-check and generates a report for the admin. Deployable to Cloudflare Pages.
 - **Python standard library only** — nothing to install.
 
@@ -248,8 +266,9 @@ Your browser opens `http://127.0.0.1:8765/`. Click the check button; after about
 - A summary: red "danger" / amber "needs attention" / green "looks fine"
 - A plain-language explanation of each finding
 - "Why this matters" and "What to do if there's a problem" sections
+- When there's a problem, a one-click copyable report for the admin
 
-Press `Ctrl+C` in the terminal to stop. The server listens on `127.0.0.1` only, so other devices can't connect to it.
+Press `Ctrl+C` in the terminal to stop. The server listens on `127.0.0.1` only, so other devices can't connect to it; if port 8765 is taken, another port is used.
 
 > Why not a public website? Browsers block public sites from reaching private addresses like `192.168.x.x`, so the check has to run in local Python; the page only displays the result.
 
@@ -331,6 +350,19 @@ Local preview: `python -m http.server 8000 -d site`, then open `http://127.0.0.1
 - First-run screen detection is keyword-based and may have false positives or negatives.
 - Windows only for now.
 
+### Troubleshooting
+
+- **Always says "not connected to Wi-Fi" or asks for location permission**: since Windows 11 24H2, reading the Wi-Fi name requires location access. Go to Settings → Privacy & security → Location and turn on Location services and "Let desktop apps access your location".
+- **The scheduled task doesn't run**: run `schtasks /run /tn WifiGuard` and check `wifiguard.log`; re-run `.\install.ps1` after moving the folder.
+- **No notification**: make sure Windows notifications / Focus mode aren't hiding PowerShell's notifications.
+
+### Security design
+
+- Unauthorized networks are only read, never sent a password; factory credentials only ever go to the gateway itself (credentialed requests don't follow redirects and bypass system proxies).
+- Everything the router returns is untrusted: the page renders it with `textContent`, notifications receive it via an environment variable, and newlines are stripped before logging.
+- The demo server listens on `127.0.0.1` only, rejects foreign `Host` headers (DNS rebinding) and cross-site requests, and sets a CSP.
+- To report a vulnerability in this tool, see [SECURITY.md](SECURITY.md) (private reporting).
+
 ### Project structure
 
 | File | Description |
@@ -338,9 +370,11 @@ Local preview: `python -m http.server 8000 -d site`, then open `http://127.0.0.1
 | `wifiguard.py` | Main program (checks, notification, demo web server) |
 | `web.html` | Demo web page |
 | `site/index.html` | Tutorial website (Cloudflare Pages) |
+| `site/_headers` | Security headers for the tutorial site (CSP etc.) |
 | `install.ps1` | Install / uninstall the scheduled task |
 | `allowlist.txt` | SSIDs authorized for active testing |
-| `test_wifiguard.py` | Self-test |
+| `test_wifiguard.py` | Self-test (run by GitHub Actions on every push) |
+| `SECURITY.md` | How to report vulnerabilities |
 
 ### License
 
