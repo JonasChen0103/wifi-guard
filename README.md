@@ -124,7 +124,7 @@ Get-Content wifiguard.log -Tail 20
 
 #### 6. 教學網站（給所有人用，不需安裝）
 
-`site/index.html` 是一個純靜態的引導式自我檢查網站：教使用者找到路由器位址、自己打開設定頁面，再依回答給出結論、處理方式，以及可以直接傳給管理者的**通報範本**。不收集任何資料，也不會替使用者連線到路由器。
+`site/index.html` 是一個純靜態的引導式自我檢查網站：教使用者找到路由器位址、自己打開設定頁面，再依回答給出結論、處理方式，以及可以直接傳給管理者的**通報範本**。不收集任何資料，也不會替使用者連線到路由器。網站也提供本工具的下載連結。
 
 部署到 Cloudflare Pages：
 
@@ -297,7 +297,7 @@ Get-Content wifiguard.log -Tail 20
 
 #### 6. Tutorial website (for everyone, nothing to install)
 
-`site/index.html` is a static, guided self-check site: it shows people how to find their router's address and open its admin page themselves, then turns their answers into a verdict, next steps, and a ready-to-send **report template** for the network admin. It collects no data and never connects to the router on the user's behalf. (The site is in Traditional Chinese.)
+`site/index.html` is a static, guided self-check site: it shows people how to find their router's address and open its admin page themselves, then turns their answers into a verdict, next steps, and a ready-to-send **report template** for the network admin. It collects no data and never connects to the router on the user's behalf. It also links to this repo for downloading the automatic Windows tool. (The site is in Traditional Chinese.)
 
 Deploy to Cloudflare Pages:
 
