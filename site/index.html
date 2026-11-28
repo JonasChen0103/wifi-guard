@@ -99,6 +99,7 @@
     <a href="#defaults">常見出廠密碼</a>
     <a href="#fix">怎麼修好</a>
     <a href="#law">法律提醒</a>
+    <a href="#tool">自動檢查工具</a>
   </nav>
 
   <section id="why" class="card">
@@ -232,7 +233,30 @@
     </ul>
   </section>
 
-  <footer>本頁不使用 Cookie、不追蹤、不收集任何資料。內容僅供資安教育用途。</footer>
+  <section id="tool" class="card">
+    <h2>進階：連上 WiFi 自動檢查（Windows）</h2>
+    <p>不想每次手動檢查？下載 WifiGuard，它會在你每次連上 WiFi 時自動檢查路由器設定頁面，發現問題就跳出通知。</p>
+    <ul>
+      <li>在別人的網路上<b>只看不登入</b>；只有你列為授權的網路，才會測試出廠密碼。</li>
+      <li>內含本機 Demo 網頁，一鍵檢查、白話說明結果。</li>
+      <li>開放原始碼（MIT 授權），可以自己檢查程式在做什麼。</li>
+    </ul>
+    <div class="row">
+      <a class="btn" href="https://github.com/JonasChen0103/wifi-guard/archive/refs/heads/main.zip">下載 ZIP</a>
+      <a class="btn" href="https://github.com/JonasChen0103/wifi-guard" target="_blank" rel="noopener">在 GitHub 查看原始碼與教學</a>
+    </div>
+    <h3>快速開始</h3>
+    <ol>
+      <li>安裝 <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a>（安裝時勾選「Add python.exe to PATH」）。</li>
+      <li>解壓縮下載的 ZIP，在資料夾裡按右鍵 →「在終端機中開啟」。</li>
+      <li>輸入 <code>python wifiguard.py --web</code>，瀏覽器會打開檢查頁面。</li>
+      <li>想要連上 WiFi 時自動檢查：輸入 <code>powershell -ExecutionPolicy Bypass -File .\install.ps1</code>。</li>
+    </ol>
+    <p class="hint">詳細說明（授權網路設定、移除方式等）請見 GitHub 上的 README。</p>
+  </section>
+
+  <footer>本頁不使用 Cookie、不追蹤、不收集任何資料。內容僅供資安教育用途。<br>
+    <a href="https://github.com/JonasChen0103/wifi-guard" target="_blank" rel="noopener">原始碼（MIT 授權）</a></footer>
 </main>
 
 <script>
