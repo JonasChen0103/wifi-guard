@@ -278,7 +278,7 @@ def check():
 
 
 def make_server(port):
-    """Local demo UI on 127.0.0.1 only. The page calls /scan, Python does the actual check."""
+    """Local check page on 127.0.0.1 only. The page calls /scan, Python does the actual check."""
     import json
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 

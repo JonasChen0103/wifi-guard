@@ -3,8 +3,8 @@
 <h1 align="center">WifiGuard</h1>
 
 <p align="center">
-連上 WiFi 時，順手看一下路由器的管理頁面是不是誰都打得開。<br>
-Checks whether the router's admin page is wide open every time you join a network.
+每次連上 WiFi 時，自動檢查路由器的管理頁面是否對所有連線者開放。<br>
+Checks whether the router's admin page is exposed to everyone on the network, every time you connect.
 </p>
 
 <p align="center">
@@ -20,11 +20,9 @@ Checks whether the router's admin page is wide open every time you join a networ
 
 ## 中文
 
-### 為什麼做這個
+許多路由器安裝後仍使用出廠密碼，同一個網路上的任何人都可能登入並更改設定。WifiGuard 在你連上網路時就檢查這件事。
 
-有次上課，我連上老師的 TP-Link AP，順手打開 `http://192.168.1.1/`，發現它還在用出廠密碼，連上 WiFi 的人都能登入改設定。我當下就跟老師說了。後來想想，這種事應該在連上網路的那一刻就被發現，所以寫了這支小程式。
-
-### 它會做什麼
+### 功能
 
 - 每次換網路就檢查一次（Windows 用工作排程器，macOS 用 launchd，Linux 用 systemd 使用者服務），有問題跳通知。
 - 對所有網路都只做被動檢查，只讀取管理頁面，不送任何密碼：
@@ -37,7 +35,7 @@ Checks whether the router's admin page is wide open every time you join a networ
 - 附一個本機網頁，按一下就檢查，中英文切換，有問題時會幫你寫好給管理者的訊息。
 - 只用 Python 標準函式庫，不用裝任何套件。
 
-### 法律上要注意
+### 合法使用
 
 在不屬於你、也沒拿到授權的網路上試著登入路由器，就算出於好意，也可能觸犯《刑法》第 358 條。所以：
 
@@ -45,7 +43,7 @@ Checks whether the router's admin page is wide open every time you join a networ
 - `allowlist.txt` 只放你自己的、或明確同意你測試的網路。
 - 發現問題，直接告訴管理者，不要自己登入去改。
 
-### 需要什麼
+### 系統需求
 
 - Windows 10 / 11、macOS 或 Linux
 - Python 3.8 以上（Windows 要讓 `python`、`pythonw` 在 PATH 裡；macOS / Linux 用 `python3`）
@@ -61,7 +59,7 @@ python test_wifiguard.py   # 自我測試，印出 ok 就沒問題（macOS / Lin
 
 不想用 git 的話，也可以直接[下載 ZIP](https://github.com/JonasChen0103/wifi-guard/archive/refs/heads/main.zip)。
 
-### 怎麼用
+### 使用方式
 
 以下指令在 macOS / Linux 請把 `python` 換成 `python3`。
 
@@ -84,7 +82,7 @@ python wifiguard.py
 python wifiguard.py --web
 ```
 
-瀏覽器會打開 `http://127.0.0.1:8765/`（8765 被占用時會自動換一個埠）。按「檢查目前的網路」，幾秒後會看到結論、每一項發現的說明，有問題時還有一段可以直接複製給管理者的訊息。右上角可以切換中英文。
+瀏覽器會打開 `http://127.0.0.1:8765/`（8765 被占用時會自動換一個埠）。按「檢查目前的網路」，幾秒後會看到結論、每一項發現的說明，有問題時還有一段可以直接傳給管理者的訊息。右上角可以切換中英文。
 
 網頁伺服器只聽本機 `127.0.0.1`，其他裝置連不進來。在終端機按 `Ctrl+C` 結束。
 
@@ -146,7 +144,7 @@ Get-Content wifiguard.log -Tail 20     # Windows
 | `WARN` 注意 | 有風險，要管理者確認 | 管理頁面從 WiFi 打得開、舊款韌體 |
 | `INFO` 資訊 | 參考用 | 只有 HTTP、管理頁面打不開（好事） |
 
-在家裡，管理頁面從 WiFi 打得開很常見；但公共或教室網路應該開「AP 隔離」或訪客網路。
+在家裡，管理頁面從 WiFi 打得開很常見；但公共或共用的網路應該開「AP 隔離」或訪客網路。
 
 ### 運作方式
 
@@ -196,11 +194,9 @@ Get-Content wifiguard.log -Tail 20     # Windows
 
 ## English
 
-### Why
+Many routers still use the password they shipped with, so anyone on the same network can log in and change the settings. WifiGuard checks for this the moment you connect.
 
-In class I joined my teacher's TP-Link access point, opened `http://192.168.1.1/` out of curiosity, and found it still accepted the factory password. Anyone on the Wi-Fi could have logged in and changed its settings. I told my teacher right away. Problems like this should be caught the moment you connect, so I wrote this small tool.
-
-### What it does
+### Features
 
 - Checks every time you switch networks (Task Scheduler on Windows, launchd on macOS, a systemd user service on Linux) and notifies you when something's wrong.
 - On every network it only looks. It reads the admin page and never sends a password:
@@ -213,7 +209,7 @@ In class I joined my teacher's TP-Link access point, opened `http://192.168.1.1/
 - A local page: one click to check, English or Chinese, and when something's wrong it drafts a message for the network admin.
 - Python standard library only. Nothing to install.
 
-### Legal note
+### Legal use
 
 Trying to log in to a router on a network you don't own and aren't allowed to test can be illegal even with good intentions (for example Article 358 of Taiwan's Criminal Code; most countries have similar laws). So:
 
@@ -322,7 +318,7 @@ Local preview: `python -m http.server 8000 -d site`, then open `http://127.0.0.1
 | `WARN` | Risky; the admin should check | Admin page reachable from the Wi-Fi, older firmware |
 | `INFO` | For reference | HTTP only, admin page not reachable (good) |
 
-At home it's normal for the admin page to be reachable over Wi-Fi. Public and classroom networks should use client (AP) isolation or a guest network.
+At home it's normal for the admin page to be reachable over Wi-Fi. Public and shared networks should use client (AP) isolation or a guest network.
 
 ### How it works
 

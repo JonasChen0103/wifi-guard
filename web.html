@@ -3,125 +3,161 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1c1a17">
 <title>WifiGuard</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231c1a17'/%3E%3Cg fill='none' stroke='%23f5f2eb' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M12.1 25.3A26 26 0 0 1 51.9 25.3'/%3E%3Cpath d='M20.5 32.4A15 15 0 0 1 43.5 32.4'/%3E%3C/g%3E%3Cg fill='%23ef6a2a'%3E%3Ccircle cx='32' cy='42' r='5.5'/%3E%3Cpath d='M30 44h4l1.6 8h-7.2z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #f5f2eb; --panel: #fffdf8; --ink: #1c1a17; --muted: #6b665c; --rule: #dcd5c7; --signal: #c4501b;
+    --page: #f5f2eb; --surface: #fffdf8; --ink: #1c1a17; --muted: #6b665c; --line: #dcd5c7; --brand: #c4501b;
+    --mast: #1c1a17; --mast-ink: #f5f2eb; --mast-muted: #b3ab9c; --mast-line: #3b362e;
     --high: #b42318; --high-bg: #f8e1dc; --warn: #94570a; --warn-bg: #f5e8cf; --ok: #2f6b3b; --ok-bg: #e1ecdc;
-    --sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #15130f; --panel: #1d1a15; --ink: #ece6da; --muted: #a39b8d; --rule: #36312a; --signal: #f0743a;
+      --page: #15130f; --surface: #1d1a15; --ink: #ece6da; --muted: #a39b8d; --line: #36312a; --brand: #f0743a;
       --high: #f2826f; --high-bg: #3a1e19; --warn: #e2a54a; --warn-bg: #35280f; --ok: #84c08f; --ok-bg: #1c2c1f;
     }
   }
-  html[lang="en"] [lang="zh-Hant"], html[lang="zh-Hant"] [lang="en"] { display: none !important; }
+  html[lang="en"] [lang="zh-Hant"], html[lang="zh-Hant"] [lang="en"], [hidden] { display: none !important; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 var(--sans); }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 20px 64px; }
-  .top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1.5px solid var(--ink); }
-  .brand { display: flex; gap: 10px; align-items: center; font-weight: 700; }
-  .lang { font: 600 .82rem var(--mono); background: none; color: var(--ink); border: 1px solid var(--ink);
-          border-radius: 3px; padding: 3px 10px; cursor: pointer; }
-  h1 { font-size: clamp(1.8rem, 6vw, 2.5rem); line-height: 1.2; font-weight: 800; letter-spacing: -.01em; margin: 40px 0 12px; text-wrap: balance; }
-  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.7 var(--sans); }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 0 24px; }
   p { margin: 0 0 12px; }
-  .lead { color: var(--muted); font-size: 1.06rem; max-width: 34em; }
-  .label { font: 600 .74rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--signal); margin: 0 0 12px; }
-  section { border-top: 1px solid var(--rule); padding: 28px 0 16px; }
-  section[hidden], #report[hidden], #copied[hidden] { display: none; }
-  code { font-family: var(--mono); font-size: .92em; }
-  button.primary { font: 600 1.05rem var(--sans); color: var(--bg); background: var(--ink); border: 0; border-radius: 4px;
-                   padding: 14px 24px; margin: 20px 0 32px; cursor: pointer; }
-  button.primary:disabled { opacity: .55; cursor: wait; }
-  button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
-  .verdict { border-left: 6px solid var(--rule); background: var(--panel); padding: 14px 18px; margin-bottom: 14px; }
-  .verdict b { display: block; font-size: 1.35rem; }
-  .v-HIGH { border-color: var(--high); background: var(--high-bg); } .v-HIGH b { color: var(--high); }
-  .v-WARN { border-color: var(--warn); background: var(--warn-bg); } .v-WARN b { color: var(--warn); }
-  .v-OK { border-color: var(--ok); background: var(--ok-bg); } .v-OK b { color: var(--ok); }
-  .meta { font: .85rem/1.6 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
-  ul.findings { list-style: none; padding: 0; margin: 0; }
-  ul.findings li { display: grid; grid-template-columns: 4.5em 1fr; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--rule); }
-  .tag { font: 700 .74rem/1.9 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-  .t-HIGH { color: var(--high); } .t-WARN { color: var(--warn); } .t-INFO { color: var(--muted); }
-  #report { margin-top: 20px; }
-  textarea { width: 100%; min-height: 180px; font: .95rem/1.6 var(--sans); padding: 10px 12px; border: 1px solid var(--rule);
-             border-radius: 4px; background: var(--panel); color: var(--ink); resize: vertical; }
-  .row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
-  .row button { font: 600 .95rem var(--sans); background: none; color: var(--ink); border: 1px solid var(--ink);
-                border-radius: 4px; padding: 6px 16px; cursor: pointer; }
-  ol { margin: 0; padding-left: 1.3em; } ol li { margin: 4px 0; }
+  code { font-family: var(--mono); font-size: .9em; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
   .note { color: var(--muted); font-size: .88rem; }
+
+  .mast { background: var(--mast); color: var(--mast-ink); }
+  .mast :focus-visible { outline-color: var(--mast-ink); }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 64px; border-bottom: 1px solid var(--mast-line); }
+  .brand { display: flex; gap: 10px; align-items: center; font-weight: 650; font-size: 1.05rem; }
+  .lang { font: 600 .82rem var(--sans); background: none; color: var(--mast-ink); border: 1px solid var(--mast-line);
+          border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  .lang:hover { border-color: var(--mast-muted); }
+  .hero { padding: 48px 0 52px; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); line-height: 1.18; font-weight: 700; letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; }
+  .lead { color: var(--mast-muted); font-size: 1.06rem; max-width: 36em; margin: 0 0 28px; text-wrap: pretty; }
+  #scan { font: 600 1.02rem var(--sans); color: var(--mast); background: var(--mast-ink); border: 0; border-radius: 8px;
+          padding: 13px 26px; min-width: 11em; cursor: pointer; }
+  #scan:disabled { opacity: .6; cursor: wait; }
+
+  #result { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-top: 28px; padding: 24px 28px 26px; }
+  #verdict { border-radius: 10px; padding: 16px 20px; background: var(--page); }
+  #verdict b { display: flex; align-items: center; gap: 12px; font-size: 1.35rem; line-height: 1.4; margin-bottom: 4px; }
+  #verdict b::before, .tag::before { content: ""; flex: none; border-radius: 50%; background: currentColor; }
+  #verdict b::before { width: 12px; height: 12px; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent); }
+  #verdict.v-HIGH { background: var(--high-bg); } .v-HIGH b { color: var(--high); }
+  #verdict.v-WARN { background: var(--warn-bg); } .v-WARN b { color: var(--warn); }
+  #verdict.v-OK { background: var(--ok-bg); } .v-OK b { color: var(--ok); }
+  #meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 24px; margin: 20px 0 6px; }
+  #meta dt { font-size: .82rem; color: var(--muted); }
+  #meta dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  #findings { list-style: none; padding: 0; margin: 14px 0 0; }
+  #findings li { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .tag { display: flex; align-items: center; gap: 8px; height: 1.7em; font-size: .85rem; font-weight: 600; }
+  .tag::before { width: 8px; height: 8px; }
+  .t-HIGH { color: var(--high); } .t-WARN { color: var(--warn); } .t-INFO { color: var(--muted); }
+  #report { border-top: 1px solid var(--line); padding-top: 20px; }
+  h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  textarea { display: block; width: 100%; min-height: 200px; font: .95rem/1.6 var(--sans); padding: 10px 12px; border: 1px solid var(--line);
+             border-radius: 8px; background: var(--page); color: var(--ink); resize: vertical; }
+  .row { display: flex; gap: 12px; align-items: center; margin-top: 10px; }
+  #copy { font: 600 .95rem var(--sans); background: none; color: var(--ink); border: 1px solid var(--ink);
+          border-radius: 8px; padding: 8px 18px; cursor: pointer; }
+
+  .ref { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 8px 40px; padding: 32px 0; border-top: 1px solid var(--line); }
+  .mast + .wrap > .ref:first-of-type, #result + .ref { border-top: 0; }
+  .ref h2 { font-size: 1.1rem; line-height: 1.5; }
+  .ref > :last-child > :last-child { margin-bottom: 0; }
+  ol { margin: 0; padding-left: 1.3em; } ol li { margin: 5px 0; }
+  footer { border-top: 1px solid var(--line); padding: 20px 0 48px; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .hero { padding: 36px 0 40px; }
+    #result { padding: 18px 18px 20px; }
+    .ref { grid-template-columns: 1fr; padding: 26px 0; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <span class="brand">
-      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1c1a17"/><g fill="none" stroke="#f5f2eb" stroke-width="6" stroke-linecap="round"><path d="M12.1 25.3A26 26 0 0 1 51.9 25.3"/><path d="M20.5 32.4A15 15 0 0 1 43.5 32.4"/></g><g fill="#ef6a2a"><circle cx="32" cy="42" r="5.5"/><path d="M30 44h4l1.6 8h-7.2z"/></g></svg>
-      WifiGuard
-    </span>
-    <button class="lang" id="lang" type="button"><span lang="zh-Hant">EN</span><span lang="en">中文</span></button>
-  </header>
+<header class="mast">
+  <div class="wrap">
+    <div class="bar">
+      <span class="brand">
+        <svg width="28" height="28" viewBox="6 14 52 42" aria-hidden="true"><g fill="none" stroke="#f5f2eb" stroke-width="6" stroke-linecap="round"><path d="M12.1 25.3A26 26 0 0 1 51.9 25.3"/><path d="M20.5 32.4A15 15 0 0 1 43.5 32.4"/></g><g fill="#ef6a2a"><circle cx="32" cy="42" r="5.5"/><path d="M30 44h4l1.6 8h-7.2z"/></g></svg>
+        WifiGuard
+      </span>
+      <button class="lang" id="lang" type="button" aria-label="Switch language / 切換語言"><span lang="zh-Hant">EN</span><span lang="en">中文</span></button>
+    </div>
+    <div class="hero">
+      <h1><span lang="zh-Hant">路由器管理頁面檢查</span><span lang="en">Router admin page check</span></h1>
+      <p class="lead" lang="zh-Hant">檢查目前網路的路由器管理頁面，是否對所有連線的人開放。未經授權的網路只讀取頁面，不會登入。</p>
+      <p class="lead" lang="en">Checks whether the current network's router admin page is open to everyone connected. On networks you haven't authorized it only reads the page and never logs in.</p>
+      <button id="scan" type="button"></button>
+    </div>
+  </div>
+</header>
 
-  <h1><span lang="zh-Hant">這個 WiFi 的路由器，有沒有上鎖？</span><span lang="en">Is this Wi-Fi's router locked?</span></h1>
-  <p class="lead" lang="zh-Hant">按下按鈕，WifiGuard 會去看目前網路的路由器管理頁面，是不是誰都打得開。不是你的網路，它只看、不登入。</p>
-  <p class="lead" lang="en">Press the button and WifiGuard looks at the current network's router admin page to see whether anyone can open it. On networks that aren't yours it only looks. It never logs in.</p>
-  <button class="primary" id="scan" type="button"></button>
-
+<main class="wrap">
   <section id="result" hidden aria-live="polite">
-    <p class="label"><span lang="zh-Hant">結果</span><span lang="en">Result</span></p>
-    <div id="verdict" class="verdict"><b></b><span></span></div>
-    <p id="meta" class="meta"></p>
-    <ul id="findings" class="findings"></ul>
+    <div id="verdict"><b></b><span></span></div>
+    <dl id="meta"></dl>
+    <ul id="findings"></ul>
     <div id="report" hidden>
-      <h2><span lang="zh-Hant">傳給管理者的訊息</span><span lang="en">Message for the network admin</span></h2>
-      <p class="note"><span lang="zh-Hant">可以先改一改，再傳給老師、網管或店家。</span><span lang="en">Edit it as you like, then send it to whoever runs the network.</span></p>
+      <h2><span lang="zh-Hant">給管理者的訊息</span><span lang="en">Message for the network admin</span></h2>
+      <p class="note"><span lang="zh-Hant">可先修改，再傳給管理這個網路的人。</span><span lang="en">Edit it as you like, then send it to whoever runs the network.</span></p>
       <textarea id="report-text" aria-label="Report"></textarea>
-      <div class="row"><button id="copy" type="button"><span lang="zh-Hant">複製</span><span lang="en">Copy</span></button>
+      <div class="row"><button id="copy" type="button"><span lang="zh-Hant">複製訊息</span><span lang="en">Copy message</span></button>
         <span id="copied" class="note" hidden><span lang="zh-Hant">已複製</span><span lang="en">Copied</span></span></div>
     </div>
   </section>
 
-  <section>
-    <p class="label"><span lang="zh-Hant">為什麼要看這個</span><span lang="en">Why it matters</span></p>
-    <p lang="zh-Hant">很多路由器裝好之後，出廠密碼就沒人改過。同一個 WiFi 上的人只要打開 <code>192.168.1.1</code> 這類網址，就可能改掉 WiFi 密碼、把大家導到假網站，或偷看沒加密的流量。</p>
-    <p lang="en">Plenty of routers still use the password they shipped with. Anyone on the same Wi-Fi who opens an address like <code>192.168.1.1</code> could change the Wi-Fi password, send everyone to fake sites, or read unencrypted traffic.</p>
+  <section class="ref">
+    <h2><span lang="zh-Hant">檢查的原因</span><span lang="en">Why it matters</span></h2>
+    <div>
+      <p lang="zh-Hant">許多路由器安裝後仍使用出廠密碼。同一個 WiFi 上的人只要打開 <code>192.168.1.1</code> 這類位址，就可能更改 WiFi 密碼、把使用者導向假網站，或監看未加密的流量。</p>
+      <p lang="en">Many routers still use the password they shipped with. Anyone on the same Wi-Fi who opens an address like <code>192.168.1.1</code> could change the Wi-Fi password, send users to fake sites, or read unencrypted traffic.</p>
+    </div>
   </section>
 
-  <section>
-    <p class="label"><span lang="zh-Hant">發現問題的話</span><span lang="en">If something turns up</span></p>
-    <ol lang="zh-Hant">
-      <li>不是你的網路：不要登入，直接告訴管理的人。上面可以幫你產生訊息。</li>
-      <li>你自己的網路：登入後換掉管理密碼，順便更新韌體。</li>
-      <li>學校、公司、店家的網路：請管理者開「AP 隔離」或訪客網路，讓連線的人打不開設定頁。</li>
-    </ol>
-    <ol lang="en">
-      <li>Not your network: don't log in. Tell whoever runs it; the message above is a starting point.</li>
-      <li>Your own network: log in, change the admin password and update the firmware.</li>
-      <li>School, office or café networks: ask the admin to turn on client (AP) isolation or a guest network so users can't reach the settings page.</li>
-    </ol>
+  <section class="ref">
+    <h2><span lang="zh-Hant">發現問題時</span><span lang="en">If something turns up</span></h2>
+    <div>
+      <ol lang="zh-Hant">
+        <li>不是你的網路：不要登入，直接通知管理者。檢查結果會附上可用的訊息。</li>
+        <li>你自己的網路：登入後更換管理密碼，並更新韌體。</li>
+        <li>學校、公司、店家的網路：請管理者開啟「AP 隔離」或訪客網路，讓連線的人打不開設定頁面。</li>
+      </ol>
+      <ol lang="en">
+        <li>Not your network: don't log in. Tell whoever runs it; the result includes a message you can send.</li>
+        <li>Your own network: log in, change the admin password and update the firmware.</li>
+        <li>School, office or shop networks: ask the admin to turn on client (AP) isolation or a guest network so users can't reach the settings page.</li>
+      </ol>
+    </div>
   </section>
 
-  <p class="note" lang="zh-Hant">WifiGuard 在沒授權的網路上只讀取管理頁面，不試任何密碼。只有寫在 <code>allowlist.txt</code> 裡的網路（你自己的，或拿到授權的）才會測試出廠密碼。</p>
-  <p class="note" lang="en">On networks you haven't authorized, WifiGuard only reads the admin page and never tries a password. Factory passwords are tested only on networks listed in <code>allowlist.txt</code> (yours, or ones you have permission to test).</p>
-</div>
+  <footer class="note">
+    <span lang="zh-Hant">只有列在 <code>allowlist.txt</code> 的網路（你自己的，或已取得授權的）才會測試出廠密碼；其他網路只讀取管理頁面。</span>
+    <span lang="en">Factory passwords are tested only on networks listed in <code>allowlist.txt</code> (yours, or ones you have permission to test). On every other network only the admin page is read.</span>
+  </footer>
+</main>
 <script>
 const $ = id => document.getElementById(id);
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
 const T = {
   "zh-Hant": {
-    scan: "檢查目前的網路", busy: "檢查中…", again: "再檢查一次",
-    verdict: { HIGH: ["有危險", "這台路由器很可能誰都能接管。請盡快告訴管理這個網路的人。"],
-               WARN: ["要注意", "連上這個網路就打得開路由器的設定頁。家裡的網路常常這樣；學校、公司、店家的網路則不應該。"],
-               OK: ["沒發現問題", "從這裡打不開管理頁面，或沒看到明顯的設定問題。"],
-               ERR: ["沒辦法檢查", "沒有拿到結果。"] },
+    scan: "檢查目前的網路", busy: "檢查中…", again: "重新檢查", locale: "zh-TW",
+    verdict: { HIGH: ["有危險", "這台路由器很可能任何人都能接管。請盡快通知管理這個網路的人。"],
+               WARN: ["需要注意", "連上這個網路就能打開路由器的設定頁面。家用網路常見；學校、公司、店家的網路則不應如此。"],
+               OK: ["未發現問題", "從這裡打不開管理頁面，或沒有明顯的設定問題。"],
+               ERR: ["無法檢查", "沒有取得結果。"] },
     tag: { HIGH: "危險", WARN: "注意", INFO: "資訊" },
-    meta: r => `網路 ${r.ssid || "（名稱不明）"} · 路由器 ${r.gw} · ${r.allowlisted ? "已授權，有測試出廠密碼" : "只看不登入"} · ${new Date().toLocaleTimeString("zh-TW")}`,
-    fail: m => `檢查失敗（${m}）。終端機裡的 wifiguard.py --web 還開著嗎？`,
+    meta: ["網路", "路由器", "檢查方式", "時間"], noSsid: "（名稱不明）",
+    mode: ["只讀取頁面，未登入", "已授權，已測試出廠密碼"],
+    fail: m => `檢查失敗（${m}）。請確認終端機裡的 wifiguard.py --web 仍在執行。`,
     report: (r, found) => `您好，我連上「${r.ssid || "這個 WiFi"}」時，用 WifiGuard 檢查發現，連線的人可以直接打開路由器的管理頁面（${r.gw}）：
 ${found}
 
@@ -133,14 +169,15 @@ ${found}
 這個工具只有讀取頁面，沒有登入或修改任何設定。謝謝！`,
   },
   en: {
-    scan: "Check this network", busy: "Checking…", again: "Check again",
+    scan: "Check this network", busy: "Checking…", again: "Check again", locale: "en",
     verdict: { HIGH: ["At risk", "This router can likely be taken over by anyone. Tell whoever runs this network soon."],
-               WARN: ["Worth a look", "Anyone on this network can reach the router's settings page. Common at home, but a school, office or café network shouldn't allow it."],
+               WARN: ["Needs attention", "Anyone on this network can reach the router's settings page. Common at home, but a school, office or shop network shouldn't allow it."],
                OK: ["Nothing found", "The admin page isn't reachable from here, or nothing obviously wrong showed up."],
                ERR: ["Couldn't check", "No result came back."] },
     tag: { HIGH: "High", WARN: "Check", INFO: "Info" },
-    meta: r => `Network ${r.ssid || "(name hidden)"} · Router ${r.gw} · ${r.allowlisted ? "authorized, factory password tested" : "look only, no login"} · ${new Date().toLocaleTimeString("en")}`,
-    fail: m => `The check failed (${m}). Is wifiguard.py --web still running in your terminal?`,
+    meta: ["Network", "Router", "Check type", "Time"], noSsid: "(name hidden)",
+    mode: ["Page read only, no login", "Authorized, factory password tested"],
+    fail: m => `The check failed (${m}). Make sure wifiguard.py --web is still running in your terminal.`,
     report: (r, found) => `Hi, when I connected to "${r.ssid || "this Wi-Fi"}", WifiGuard showed that anyone on the network can open the router's admin page (${r.gw}):
 ${found}
 
@@ -175,6 +212,7 @@ $("scan").addEventListener("click", async () => {
   } catch (e) {
     last = { error: e.message, findings: [] };
   }
+  last.at = new Date();
   scanned = true;
   btn.disabled = false;
   btn.textContent = T[lang].again;
@@ -187,14 +225,18 @@ function render(r) {
   const findings = r.error ? [["INFO", [t.fail(r.error), t.fail(r.error)]]] : r.findings;
   const sevs = findings.map(f => f[0]);
   const level = r.error ? "ERR" : sevs.includes("HIGH") ? "HIGH" : sevs.includes("WARN") ? "WARN" : "OK";
-  $("verdict").className = "verdict v-" + level;
+  $("verdict").className = "v-" + level;
   $("verdict").querySelector("b").textContent = t.verdict[level][0];
   $("verdict").querySelector("span").textContent = t.verdict[level][1];
-  $("meta").textContent = r.gw ? t.meta(r) : "";
+  const meta = r.gw ? [r.ssid || t.noSsid, r.gw, t.mode[+r.allowlisted], r.at.toLocaleTimeString(t.locale)] : [];
+  $("meta").replaceChildren(...meta.map((v, i) => {
+    const div = el("div");
+    div.append(el("dt", { textContent: t.meta[i] }), el("dd", { textContent: v }));
+    return div;
+  }));
   $("findings").replaceChildren(...findings.map(([sev, msg]) => {
-    const li = document.createElement("li");
-    const tag = Object.assign(document.createElement("span"), { className: "tag t-" + sev, textContent: t.tag[sev] });
-    li.append(tag, Object.assign(document.createElement("span"), { textContent: msg[L] }));
+    const li = el("li");
+    li.append(el("span", { className: "tag t-" + sev, textContent: t.tag[sev] }), el("span", { textContent: msg[L] }));
     return li;
   }));
   const showReport = r.gw && (level === "HIGH" || level === "WARN") && !r.allowlisted;
